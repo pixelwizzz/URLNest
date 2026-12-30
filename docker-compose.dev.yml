@@ -1,0 +1,50 @@
+# Local development dependencies for URLNest (PostgreSQL 17 + Redis 8).
+# The API and frontend run on the host via `pnpm dev` for fast feedback.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-urlnest}
+      POSTGRES_DB: ${POSTGRES_DB:-urlnest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-urlnest_dev_password}
+    # Bind only to loopback so local database ports are never exposed on the LAN.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - urlnest-dev-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-urlnest} -d ${POSTGRES_DB:-urlnest}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Enable AOF persistence and volatile-lru so TTL cache keys evict before stream entries.
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--appendfsync",
+        "everysec",
+        "--maxmemory",
+        "256mb",
+        "--maxmemory-policy",
+        "volatile-lru",
+      ]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - urlnest-dev-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  urlnest-dev-postgres:
+  urlnest-dev-redis:

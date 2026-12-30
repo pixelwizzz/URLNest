@@ -1,0 +1,41 @@
+{
+  "name": "@urlnest/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "openapi:generate": "tsx src/scripts/generate-openapi.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^7.3.0",
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/static": "^10.1.12",
+    "@urlnest/shared": "workspace:*",
+    "argon2": "^0.43.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.3.3",
+    "ioredis": "^5.6.1",
+    "isbot": "^5.1.28",
+    "maxmind": "^4.3.24",
+    "pg": "^8.16.0",
+    "pino": "^9.7.0",
+    "ua-parser-js": "^1.0.40",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^11.0.0",
+    "@testcontainers/redis": "^11.0.0",
+    "@types/node": "^22.15.29",
+    "@types/pg": "^8.15.4",
+    "@types/ua-parser-js": "^0.7.39",
+    "drizzle-kit": "^0.31.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

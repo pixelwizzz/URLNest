@@ -1,0 +1,13 @@
+# Workspace packages for the URLNest monorepo.
+packages:
+  - "shared"
+  - "backend"
+  - "frontend"
+
+# Allow required native/binary build scripts and explicitly skip unused optional ones.
+allowBuilds:
+  argon2: true
+  cpu-features: false
+  esbuild: true
+  protobufjs: false
+  ssh2: false

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+pnpm-lock.yaml
+.agent/
+.agents/
+.impeccable/
+.taste-skill/
+context/

@@ -1,6 +1,6 @@
 {
   "name": "urlnest",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Self-hosted URL management platform with asynchronous analytics",
   "packageManager": "pnpm@11.1.1",

@@ -1,33 +1,43 @@
 /**
- * Administrator sign-in page with rate-limit recovery feedback and links back to `/` and `/docs`.
+ * Administrator login route (`/login`) using AuthShell with loading guard,
+ * password visibility toggle, and setup/password-change status banners.
  */
 
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, Moon, Sun } from "lucide-react";
-import { RouteTrace } from "../components/RouteTrace.js";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import { AuthShell } from "../components/AuthShell.js";
 import { useAuthSession, useLoginMutation, useSetupStatus } from "../hooks/use-auth.js";
-import { useTheme } from "../hooks/use-theme.js";
 import { ApiClientError } from "../services/api-client.js";
 
-/** Renders the focused administrator login view. */
+/** Optional router state passed to the login screen after setup or password update. */
+interface LoginLocationState {
+  setupComplete?: boolean;
+  passwordChanged?: boolean;
+  from?: string;
+}
+
+/** Renders the administrator login screen. */
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
   const setupStatus = useSetupStatus();
   const session = useAuthSession();
   const loginMutation = useLoginMutation();
 
-  const setupCompleteBanner =
-    (location.state as { setupComplete?: boolean } | null)?.setupComplete === true;
+  const locationState = location.state as LoginLocationState | null;
+  const setupCompleteBanner = locationState?.setupComplete === true;
+  const passwordChangedBanner = locationState?.passwordChanged === true;
+  const returnTo =
+    locationState?.from && locationState.from.startsWith("/") ? locationState.from : "/";
 
   if (session.data) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   if (setupStatus.data && !setupStatus.data.isSetUp) {
@@ -44,7 +54,7 @@ export function LoginPage() {
         email: email.trim(),
         password,
       });
-      void navigate("/", { replace: true });
+      void navigate(returnTo, { replace: true });
     } catch (error: unknown) {
       if (error instanceof ApiClientError) {
         if (error.code === "RATE_LIMITED" && error.retryAfterSeconds) {
@@ -60,91 +70,32 @@ export function LoginPage() {
     }
   }
 
+  const isCheckingSession = session.isLoading || setupStatus.isLoading;
+
   return (
-    <div className="auth-layout">
-      <section className="auth-showcase" aria-label="URLNest routing preview">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-          }}
-        >
-          <Link to="/" className="brand-lockup">
-            <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="2" fill="var(--text)" />
-              <path
-                d="M6 22L14 10h4l8 12"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.8"
-                strokeLinecap="square"
-              />
-              <circle cx="16" cy="10" r="2.6" fill="var(--bg)" />
-            </svg>
-            <span className="brand-name">URLNest</span>
-          </Link>
-
-          <div className="toolbar-group">
-            <Link to="/docs" className="utility-btn">
-              <BookOpen size={14} aria-hidden="true" />
-              <span>Docs</span>
-            </Link>
-            <button type="button" className="utility-btn" onClick={toggleTheme}>
-              {theme === "light" ? (
-                <Moon size={14} aria-hidden="true" />
-              ) : (
-                <Sun size={14} aria-hidden="true" />
-              )}
-              <span>{theme === "light" ? "Obsidian" : "Paper"}</span>
-            </button>
-          </div>
+    <AuthShell
+      showcaseLabel="URLNest routing preview"
+      headline="Control every short link and watch every hop."
+      description="Sessions are stored in PostgreSQL with CSRF protection, while public redirects stay fast on Redis cache-aside."
+      traceShortCode="launch"
+      traceDestinationUrl="https://example.com/changelog"
+      traceMode="cache-hit"
+      footerHint={
+        <>
+          Public redirects resolve at <code className="mono">/:code</code>.
+        </>
+      }
+    >
+      {isCheckingSession ? (
+        <div style={{ display: "grid", gap: 14 }} aria-busy="true" aria-label="Checking session">
+          <div className="skeleton" style={{ height: 32, width: "70%" }} />
+          <div className="skeleton" style={{ height: 18, width: "90%" }} />
+          <div className="skeleton" style={{ height: 42, width: "100%" }} />
+          <div className="skeleton" style={{ height: 42, width: "100%" }} />
+          <div className="skeleton" style={{ height: 42, width: "100%" }} />
         </div>
-
-        <div style={{ display: "grid", gap: 20 }}>
-          <div>
-            <h1 className="page-title">Control every short link and watch every hop.</h1>
-            <p className="page-subtitle" style={{ fontSize: 15, maxWidth: "46ch", marginTop: 10 }}>
-              Sessions are stored in PostgreSQL with CSRF protection, while public redirects stay
-              fast on Redis cache-aside.
-            </p>
-          </div>
-
-          <RouteTrace
-            shortCode="launch"
-            destinationUrl="https://example.com/changelog"
-            status="active"
-            expiresAt={null}
-            mode="cache-hit"
-          />
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <Link
-            to="/"
-            className="panel-meta"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Back to dashboard preview</span>
-          </Link>
-          <span className="field-hint">
-            Public redirects resolve at <code className="mono">/:code</code>.
-          </span>
-        </div>
-      </section>
-
-      <main className="auth-form-pane">
-        <div className="auth-card">
+      ) : (
+        <>
           <div>
             <h2 className="page-title" style={{ fontSize: 24 }}>
               Sign in to URLNest
@@ -157,6 +108,14 @@ export function LoginPage() {
           {setupCompleteBanner && (
             <div className="alert-banner is-success" role="status">
               <span>Administrator account created. Sign in with your new credentials.</span>
+            </div>
+          )}
+
+          {passwordChangedBanner && (
+            <div className="alert-banner is-success" role="status">
+              <span>
+                Password updated and active sessions revoked. Sign in with your new password.
+              </span>
             </div>
           )}
 
@@ -193,15 +152,30 @@ export function LoginPage() {
               <label className="field-label" htmlFor="login-password">
                 Password
               </label>
-              <input
-                id="login-password"
-                className="input-control"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="input-reveal-wrap">
+                <input
+                  id="login-password"
+                  className="input-control"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="input-reveal-btn"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? (
+                    <EyeOff size={15} aria-hidden="true" />
+                  ) : (
+                    <Eye size={15} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <button
@@ -213,8 +187,14 @@ export function LoginPage() {
               {loginMutation.isPending ? "Signing in..." : "Sign in"}
             </button>
           </form>
-        </div>
-      </main>
-    </div>
+
+          <p className="field-hint" style={{ margin: 0 }}>
+            Locked out on a self-hosted deployment? Update the administrator password hash in
+            PostgreSQL or restart setup on a fresh database with{" "}
+            <code className="mono">SETUP_TOKEN</code>.
+          </p>
+        </>
+      )}
+    </AuthShell>
   );
 }

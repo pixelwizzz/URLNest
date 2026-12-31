@@ -1,15 +1,16 @@
 /**
- * Editorial Masthead Shell replacing generic SaaS left sidebars.
- * Provides top tab navigation (`Dashboard`, `Links`, `Docs & Diagrams`, `Settings`),
- * live infrastructure pulse strip, Ctrl/Cmd+K command palette, theme switch, and auth state.
+ * Midnight Transit application shell with a slim Midnight Enamel left navigation rail
+ * (slide-over drawer on mobile), single-row 56px top utility bar, honest health
+ * readiness pulse strip, Ctrl/Cmd+K command palette, and theme switch.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Activity,
   BookOpen,
   Command,
+  ExternalLink,
   Link2,
   LogIn,
   LogOut,
@@ -23,6 +24,7 @@ import {
 import { useLogoutMutation, useSetupStatus } from "../hooks/use-auth.js";
 import { useTheme } from "../hooks/use-theme.js";
 import { useHealthReady } from "../hooks/use-urlnest-data.js";
+import { BrandMark } from "./BrandMark.js";
 import { CommandMenu } from "./CommandMenu.js";
 import { CreateLinkDrawer } from "./CreateLinkDrawer.js";
 
@@ -39,7 +41,10 @@ function statusDotClass(status: string | undefined): string {
   return "is-down";
 }
 
-/** Renders the horizontal editorial masthead, live dependency pulse strip, and global drawers. */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Renders the Midnight Enamel left rail, single-row utility topbar, and global drawers. */
 export function AppShell({ userEmail, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -50,11 +55,14 @@ export function AppShell({ userEmail, children }: AppShellProps) {
   const logout = useLogoutMutation();
   const location = useLocation();
 
+  const mobilePanelRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+
   const isAuthenticated = Boolean(userEmail);
   const isDashboardRoute = location.pathname === "/" || location.pathname === "/app";
   const isDocsRoute = location.pathname.startsWith("/docs");
   const authPath = setupStatus.data && !setupStatus.data.isSetUp ? "/setup" : "/login";
-  const authLabel = setupStatus.data && !setupStatus.data.isSetUp ? "Setup admin" : "Sign in";
+  const authLabel = setupStatus.data && !setupStatus.data.isSetUp ? "Setup admin" : "Admin sign in";
 
   useEffect(() => {
     /** Opens or closes the Ctrl/Cmd+K command palette on keyboard shortcut. */
@@ -68,255 +76,346 @@ export function AppShell({ userEmail, children }: AppShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const firstFocusable = mobilePanelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    firstFocusable?.focus();
+
+    /** Closes mobile drawer on Escape and traps Tab focus inside the panel. */
+    function onDrawerKeyDown(event: KeyboardEvent): void {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        mobileMenuBtnRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !mobilePanelRef.current) return;
+      const focusable = Array.from(
+        mobilePanelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onDrawerKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onDrawerKeyDown);
+    };
+  }, [mobileOpen]);
+
+  /** Closes the mobile drawer and returns focus to the trigger button. */
+  function closeMobileDrawer(): void {
+    setMobileOpen(false);
+    window.requestAnimationFrame(() => {
+      mobileMenuBtnRef.current?.focus();
+    });
+  }
+
   const navLinks = (
     <>
       <NavLink
         to="/"
-        className={`masthead-tab ${isDashboardRoute ? "is-active" : ""}`}
+        className={`rail-nav-link ${isDashboardRoute ? "is-active" : ""}`}
         onClick={() => setMobileOpen(false)}
       >
-        <Activity size={15} aria-hidden="true" />
+        <Activity size={16} aria-hidden="true" />
         <span>Dashboard</span>
       </NavLink>
 
-      <NavLink to="/app/links" className="masthead-tab" onClick={() => setMobileOpen(false)}>
-        <Link2 size={15} aria-hidden="true" />
+      <NavLink to="/app/links" className="rail-nav-link" onClick={() => setMobileOpen(false)}>
+        <Link2 size={16} aria-hidden="true" />
         <span>Links</span>
       </NavLink>
 
       <NavLink
         to="/docs"
-        className={`masthead-tab ${isDocsRoute ? "is-active" : ""}`}
+        className={`rail-nav-link ${isDocsRoute ? "is-active" : ""}`}
         onClick={() => setMobileOpen(false)}
       >
-        <BookOpen size={15} aria-hidden="true" />
+        <BookOpen size={16} aria-hidden="true" />
         <span>Docs &amp; Diagrams</span>
       </NavLink>
 
-      <NavLink to="/app/settings" className="masthead-tab" onClick={() => setMobileOpen(false)}>
-        <Settings size={15} aria-hidden="true" />
+      <NavLink to="/app/settings" className="rail-nav-link" onClick={() => setMobileOpen(false)}>
+        <Settings size={16} aria-hidden="true" />
         <span>Settings</span>
       </NavLink>
     </>
   );
 
+  const liveHealth = health.data?.health;
+  const isHealthUnreachable = health.isError;
+
   return (
-    <div className="masthead-shell">
+    <div className="rail-shell">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
 
-      <header className="masthead">
-        <div className="masthead-inner">
-          <div className="masthead-top">
-            <div style={{ display: "flex", alignItems: "center", gap: 20, minWidth: 0 }}>
-              <Link to="/" className="brand-lockup">
-                <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-                  <rect width="32" height="32" rx="2" fill="var(--text)" />
-                  <path
-                    d="M6 22L14 10h4l8 12"
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeWidth="2.8"
-                    strokeLinecap="square"
-                  />
-                  <circle cx="16" cy="10" r="2.6" fill="var(--bg)" />
-                </svg>
-                <span className="brand-name">URLNest</span>
-                <span className="brand-edition desktop-only">v1.0</span>
-              </Link>
+      <aside className="rail desktop-only" aria-label="Primary workspace navigation">
+        <div className="rail-top">
+          <Link to="/" className="rail-brand">
+            <BrandMark size={26} />
+            <span className="brand-name">URLNest</span>
+          </Link>
 
-              <nav className="masthead-nav desktop-only" aria-label="Primary navigation">
-                {navLinks}
-              </nav>
-            </div>
+          <nav className="rail-nav" aria-label="Primary navigation">
+            {navLinks}
+          </nav>
+        </div>
 
-            <div className="masthead-actions">
-              <button
-                type="button"
-                className="utility-btn desktop-only"
-                onClick={() => setCommandOpen(true)}
-                aria-label="Open command menu"
-              >
-                <Command size={13} aria-hidden="true" />
-                <span>Jump</span>
-                <span className="kbd-hint">Ctrl+K</span>
-              </button>
+        <div className="rail-foot">
+          <div className="rail-foot-meta">
+            <span>Redis 50ms timeout</span>
+            <span>PostgreSQL 17 · Streams</span>
+          </div>
+          <a
+            href="/api/v1/openapi.json"
+            target="_blank"
+            rel="noreferrer"
+            className="rail-openapi-link"
+          >
+            <span>OpenAPI 3.1 JSON</span>
+            <ExternalLink size={12} aria-hidden="true" />
+          </a>
+        </div>
+      </aside>
 
-              <button
-                type="button"
-                className="utility-btn"
-                onClick={toggleTheme}
-                aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-              >
-                {theme === "light" ? (
-                  <Moon size={14} aria-hidden="true" />
-                ) : (
-                  <Sun size={14} aria-hidden="true" />
-                )}
-                <span className="desktop-only">{theme === "light" ? "Obsidian" : "Paper"}</span>
-              </button>
+      <div className="shell-main-column">
+        <header className="topbar">
+          <div className="topbar-left">
+            <Link to="/" className="mobile-brand mobile-only">
+              <BrandMark size={24} />
+              <span className="brand-name">URLNest</span>
+            </Link>
 
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  className="utility-btn desktop-only"
-                  onClick={() => void logout.mutate()}
-                  aria-label="Sign out"
-                  title={`Signed in as ${userEmail}`}
-                >
-                  <LogOut size={14} aria-hidden="true" />
-                  <span>Sign out</span>
-                </button>
+            <div className="pulse-strip desktop-only" aria-label="Infrastructure readiness">
+              {isHealthUnreachable ? (
+                <span className="pulse-item">
+                  <span className="pulse-state is-error-text">
+                    <span className="pulse-dot is-down" />
+                    Probe unreachable
+                  </span>
+                </span>
               ) : (
-                <Link to={authPath} className="utility-btn desktop-only">
-                  <LogIn size={14} aria-hidden="true" />
-                  <span>{authLabel}</span>
-                </Link>
+                <>
+                  <span className="pulse-item">
+                    <span>DB</span>
+                    <span className="pulse-state">
+                      <span
+                        className={`pulse-dot ${statusDotClass(liveHealth?.checks.database.status)}`}
+                      />
+                      {liveHealth?.checks.database.status ?? "—"}
+                    </span>
+                  </span>
+
+                  <span className="pulse-item">
+                    <span>Redis</span>
+                    <span className="pulse-state">
+                      <span
+                        className={`pulse-dot ${statusDotClass(liveHealth?.checks.redis.status)}`}
+                      />
+                      {liveHealth?.checks.redis.status ?? "—"}
+                    </span>
+                  </span>
+
+                  <span className="pulse-item">
+                    <span>Worker</span>
+                    <span className="pulse-state">
+                      <span
+                        className={`pulse-dot ${statusDotClass(liveHealth?.checks.worker.status)}`}
+                      />
+                      {liveHealth?.checks.worker.status ?? "—"}
+                    </span>
+                  </span>
+                </>
               )}
 
-              <button
-                type="button"
-                className="ts-button"
-                style={{ minHeight: 36, padding: "6px 12px" }}
-                onClick={() => setCreateOpen(true)}
-              >
-                <Plus size={15} aria-hidden="true" />
-                <span>New link</span>
-              </button>
-
-              <button
-                type="button"
-                className="utility-btn mobile-only"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-              >
-                <Menu size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="masthead-subbar">
-            <div className="pulse-strip" aria-label="Infrastructure readiness">
               <span className={`mode-pill ${isAuthenticated ? "is-live" : ""}`}>
                 {isAuthenticated ? "LIVE ADMIN" : "PREVIEW SANDBOX"}
               </span>
-
-              <span className="pulse-item">
-                <span>DB</span>
-                <span className="pulse-state">
-                  <span
-                    className={`pulse-dot ${statusDotClass(health.data?.checks.database.status)}`}
-                  />
-                  {health.data?.checks.database.status ?? "—"}
-                </span>
-              </span>
-
-              <span className="pulse-item">
-                <span>Redis</span>
-                <span className="pulse-state">
-                  <span
-                    className={`pulse-dot ${statusDotClass(health.data?.checks.redis.status)}`}
-                  />
-                  {health.data?.checks.redis.status ?? "—"}
-                </span>
-              </span>
-
-              <span className="pulse-item">
-                <span>Worker</span>
-                <span className="pulse-state">
-                  <span
-                    className={`pulse-dot ${statusDotClass(health.data?.checks.worker.status)}`}
-                  />
-                  {health.data?.checks.worker.status ?? "—"}
-                </span>
-              </span>
-            </div>
-
-            <div
-              className="desktop-only"
-              style={{ display: "flex", gap: 14, alignItems: "center" }}
-            >
-              <a
-                href="/api/v1/openapi.json"
-                target="_blank"
-                rel="noreferrer"
-                className="panel-meta mono"
-                style={{ fontSize: 11.5 }}
-              >
-                OpenAPI 3.1 JSON
-              </a>
-              {userEmail && (
-                <span className="panel-meta mono" style={{ fontSize: 11.5 }}>
-                  {userEmail}
-                </span>
-              )}
             </div>
           </div>
+
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="utility-btn desktop-only"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open command menu"
+            >
+              <Command size={14} aria-hidden="true" />
+              <span>Jump</span>
+              <span className="kbd-hint">Ctrl+K</span>
+            </button>
+
+            <button
+              type="button"
+              className="utility-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            >
+              {theme === "light" ? (
+                <Moon size={15} aria-hidden="true" />
+              ) : (
+                <Sun size={15} aria-hidden="true" />
+              )}
+              <span className="desktop-only">{theme === "light" ? "Dark" : "Light"}</span>
+            </button>
+
+            {isAuthenticated ? (
+              <button
+                type="button"
+                className="utility-btn desktop-only"
+                onClick={() => void logout.mutate()}
+                aria-label="Sign out"
+                title={`Signed in as ${userEmail}`}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            ) : (
+              <Link to={authPath} className="utility-btn desktop-only">
+                <LogIn size={14} aria-hidden="true" />
+                <span>{authLabel}</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              className="btn-secondary topbar-new-link"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>New link</span>
+            </button>
+
+            <button
+              ref={mobileMenuBtnRef}
+              type="button"
+              className="utility-btn mobile-only icon-touch-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        <div className="mobile-status-bar mobile-only" aria-label="Infrastructure status">
+          <span className={`mode-pill ${isAuthenticated ? "is-live" : ""}`}>
+            {isAuthenticated ? "LIVE" : "PREVIEW"}
+          </span>
+          {isHealthUnreachable ? (
+            <span className="pulse-state is-error-text">
+              <span className="pulse-dot is-down" />
+              Probe unreachable
+            </span>
+          ) : (
+            <span className="pulse-item">
+              <span className="pulse-state">
+                <span
+                  className={`pulse-dot ${statusDotClass(liveHealth?.checks.database.status)}`}
+                />
+                DB {liveHealth?.checks.database.status ?? "—"}
+              </span>
+              <span className="pulse-state">
+                <span className={`pulse-dot ${statusDotClass(liveHealth?.checks.redis.status)}`} />
+                Redis {liveHealth?.checks.redis.status ?? "—"}
+              </span>
+              <span className="pulse-state">
+                <span className={`pulse-dot ${statusDotClass(liveHealth?.checks.worker.status)}`} />
+                Worker {liveHealth?.checks.worker.status ?? "—"}
+              </span>
+            </span>
+          )}
         </div>
-      </header>
+
+        <main id="main-content" className="app-main">
+          {children({ openCreateDrawer: () => setCreateOpen(true) })}
+        </main>
+      </div>
 
       {mobileOpen && (
         <div
           className="mobile-drawer-backdrop"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileOpen(false);
+            if (e.target === e.currentTarget) closeMobileDrawer();
           }}
         >
-          <div className="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="brand-name">Navigation</span>
+          <div
+            ref={mobilePanelRef}
+            className="mobile-drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+          >
+            <div className="mobile-drawer-head">
+              <div className="rail-brand" style={{ padding: 0 }}>
+                <BrandMark size={24} />
+                <span className="brand-name">URLNest</span>
+              </div>
               <button
                 type="button"
-                className="utility-btn"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close menu"
+                className="rail-close-btn"
+                onClick={closeMobileDrawer}
+                aria-label="Close navigation menu"
               >
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
-            <nav style={{ display: "grid", gap: 4 }} aria-label="Mobile navigation">
+            <nav className="rail-nav" aria-label="Mobile navigation">
               {navLinks}
             </nav>
 
-            <div
-              style={{
-                marginTop: "auto",
-                paddingTop: 16,
-                borderTop: "1px solid var(--border)",
-                display: "grid",
-                gap: 10,
-              }}
-            >
+            <div className="rail-foot">
               <button
                 type="button"
-                className="utility-btn"
+                className="rail-action-btn"
                 onClick={() => {
                   setMobileOpen(false);
                   setCommandOpen(true);
                 }}
               >
-                <Command size={14} aria-hidden="true" />
+                <Command size={15} aria-hidden="true" />
                 <span>Command menu (Ctrl+K)</span>
               </button>
 
               {isAuthenticated ? (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="rail-action-btn"
                   onClick={() => {
                     setMobileOpen(false);
                     void logout.mutate();
                   }}
                 >
-                  <LogOut size={14} aria-hidden="true" />
+                  <LogOut size={15} aria-hidden="true" />
                   <span>Sign out ({userEmail})</span>
                 </button>
               ) : (
-                <Link to={authPath} className="btn-secondary" onClick={() => setMobileOpen(false)}>
-                  <LogIn size={14} aria-hidden="true" />
+                <Link
+                  to={authPath}
+                  className="rail-action-btn"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <LogIn size={15} aria-hidden="true" />
                   <span>{authLabel}</span>
                 </Link>
               )}
@@ -324,10 +423,6 @@ export function AppShell({ userEmail, children }: AppShellProps) {
           </div>
         </div>
       )}
-
-      <main id="main-content" className="app-main">
-        {children({ openCreateDrawer: () => setCreateOpen(true) })}
-      </main>
 
       <CreateLinkDrawer isOpen={createOpen} onClose={() => setCreateOpen(false)} />
       <CommandMenu

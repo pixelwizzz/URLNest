@@ -39,24 +39,44 @@ export function getTrailingUtcRange(days: number): { from: string; to: string } 
   };
 }
 
-/** Polls `/health/ready` for database, Redis, and worker status with preview fallback. */
+/** Health query result distinguishing live probe data from offline preview mode. */
+export interface HealthReadyResult {
+  readonly health: ReturnType<typeof getPreviewHealth>;
+  readonly isPreviewFallback: boolean;
+}
+
+/**
+ * Polls `/health/ready` for database, Redis, and worker status.
+ * Preserves real `503` degraded/unavailable checks when the backend responds,
+ * and falls back to synthetic preview health only when unauthenticated with no backend.
+ */
 export function useHealthReady() {
-  return useQuery({
-    queryKey: ["health", "ready"],
+  const session = useAuthSession();
+  const isAuthenticated = Boolean(session.data);
+
+  return useQuery<HealthReadyResult>({
+    queryKey: ["health", "ready", isAuthenticated ? "live" : "anon"],
     queryFn: async () => {
       try {
-        return await api.getReadyHealth();
-      } catch {
-        return getPreviewHealth();
+        const health = await api.getReadyHealth();
+        return { health, isPreviewFallback: false };
+      } catch (error: unknown) {
+        if (!isAuthenticated) {
+          return { health: getPreviewHealth(), isPreviewFallback: true };
+        }
+        throw error;
       }
     },
-    refetchInterval: 30_000,
+    refetchInterval: (query) => (query.state.data?.isPreviewFallback ? false : 30_000),
     retry: false,
   });
 }
 
 /** Lists managed short URLs (live when authenticated, preview otherwise). */
-export function useUrlsList(query: Partial<ListUrlsQuery>) {
+export function useUrlsList(
+  query: Partial<ListUrlsQuery>,
+  options?: { readonly enabled?: boolean },
+) {
   const session = useAuthSession();
   const isAuthenticated = Boolean(session.data);
 
@@ -68,6 +88,7 @@ export function useUrlsList(query: Partial<ListUrlsQuery>) {
       }
       return api.listUrls(query);
     },
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -251,11 +272,15 @@ export function useAnalyticsRecent(from: string, to: string, limit = 8) {
   });
 }
 
-/** Loads application retention settings. */
+/** Loads application retention settings when signed in. */
 export function useSettings() {
+  const session = useAuthSession();
+  const isAuthenticated = Boolean(session.data);
+
   return useQuery({
     queryKey: ["settings"],
     queryFn: () => api.getSettings(),
+    enabled: isAuthenticated,
   });
 }
 

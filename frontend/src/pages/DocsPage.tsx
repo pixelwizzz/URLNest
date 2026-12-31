@@ -6,9 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import { ArrowLeft, ArrowRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, List, Search, X } from "lucide-react";
 import { CopyButton } from "../components/CopyButton.js";
 import { DiagramPlayer } from "../docs-portal/DiagramPlayer.js";
 import {
@@ -17,8 +15,6 @@ import {
   DOC_SECTIONS,
   type DocSection,
 } from "../docs-portal/docs-data.js";
-
-gsap.registerPlugin(useGSAP);
 
 const COMPOSE_SNIPPET = `# 1. Start PostgreSQL 17 and Redis 8 for development
 docker compose -f docker-compose.dev.yml up -d
@@ -71,35 +67,41 @@ function SectionBody({ section }: { readonly section: DocSection }) {
             <code className="mono">singleton</code> constraint on{" "}
             <code className="mono">users</code>. On first boot, obtain the one-time{" "}
             <code className="mono">SETUP_TOKEN</code> from your environment or server logs and
-            complete setup at <code className="mono">/setup</code>.
+            complete setup at{" "}
+            <Link to="/setup" className="panel-link mono">
+              /setup
+            </Link>
+            .
           </p>
 
           <h2 id="health-probes">Liveness &amp; readiness probes</h2>
-          <table className="docs-spec-table">
-            <thead>
-              <tr>
-                <th>Endpoint</th>
-                <th>Behavior</th>
-                <th>Status codes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="mono">GET /health/live</td>
-                <td>Verifies the Fastify HTTP process is responsive.</td>
-                <td className="mono">200</td>
-              </tr>
-              <tr>
-                <td className="mono">GET /health/ready</td>
-                <td>
-                  Checks PostgreSQL, Redis, and worker heartbeat (
-                  <code className="mono">urlnest:worker:heartbeat</code>). Redirects stay active
-                  when Redis or worker is down, returning <code className="mono">degraded</code>.
-                </td>
-                <td className="mono">200 / 503</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="ledger-wrap">
+            <table className="docs-spec-table">
+              <thead>
+                <tr>
+                  <th scope="col">Endpoint</th>
+                  <th scope="col">Behavior</th>
+                  <th scope="col">Status codes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="mono">GET /health/live</td>
+                  <td>Verifies the Fastify HTTP process is responsive.</td>
+                  <td className="mono">200</td>
+                </tr>
+                <tr>
+                  <td className="mono">GET /health/ready</td>
+                  <td>
+                    Checks PostgreSQL, Redis, and worker heartbeat (
+                    <code className="mono">urlnest:worker:heartbeat</code>). Redirects stay active
+                    when Redis or worker is down, returning <code className="mono">degraded</code>.
+                  </td>
+                  <td className="mono">200 / 503</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       );
 
@@ -167,43 +169,45 @@ function SectionBody({ section }: { readonly section: DocSection }) {
               timeout with offline queuing disabled so a cache outage immediately falls back to
               PostgreSQL.
             </p>
-            <table className="docs-spec-table">
-              <thead>
-                <tr>
-                  <th>Condition</th>
-                  <th>HTTP Status</th>
-                  <th>Redis Key / Side Effect</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Active link</td>
-                  <td className="mono">302 Found</td>
-                  <td>
-                    Caches payload for 1h (or until <code className="mono">expiresAt</code>);{" "}
-                    <code className="mono">GET</code> publishes click event,{" "}
-                    <code className="mono">HEAD</code> skips stream.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Unknown or invalid code</td>
-                  <td className="mono">404 Not Found</td>
-                  <td>
-                    Negative-cached for 60s via <code className="mono">SET NX</code>.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Paused, expired, or soft-deleted</td>
-                  <td className="mono">410 Gone</td>
-                  <td>No redirect and no click event recorded.</td>
-                </tr>
-                <tr>
-                  <td>PostgreSQL down on cache miss</td>
-                  <td className="mono">503 Unavailable</td>
-                  <td>Cached links continue redirecting from Redis.</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="ledger-wrap">
+              <table className="docs-spec-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Condition</th>
+                    <th scope="col">HTTP Status</th>
+                    <th scope="col">Redis Key / Side Effect</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Active link</td>
+                    <td className="mono">302 Found</td>
+                    <td>
+                      Caches payload for 1h (or until <code className="mono">expiresAt</code>);{" "}
+                      <code className="mono">GET</code> publishes click event,{" "}
+                      <code className="mono">HEAD</code> skips stream.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Unknown or invalid code</td>
+                    <td className="mono">404 Not Found</td>
+                    <td>
+                      Negative-cached for 60s via <code className="mono">SET NX</code>.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Paused, expired, or soft-deleted</td>
+                    <td className="mono">410 Gone</td>
+                    <td>No redirect and no click event recorded.</td>
+                  </tr>
+                  <tr>
+                    <td>PostgreSQL down on cache miss</td>
+                    <td className="mono">503 Unavailable</td>
+                    <td>Cached links continue redirecting from Redis.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       );
@@ -247,44 +251,46 @@ function SectionBody({ section }: { readonly section: DocSection }) {
               define Zod schemas and guards, controllers map HTTP to service calls, services contain
               business logic without Fastify imports, and repositories isolate Drizzle SQL queries.
             </p>
-            <table className="docs-spec-table">
-              <thead>
-                <tr>
-                  <th>Workspace</th>
-                  <th>Responsibility</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="mono">shared/</td>
-                  <td>
-                    Zod contracts, error envelope schemas, and Base62/reserved-code constants shared
-                    by API, worker, and React.
-                  </td>
-                </tr>
-                <tr>
-                  <td className="mono">backend/src/api/</td>
-                  <td>
-                    Fastify routes, CSRF/origin/session guards, OpenAPI 3.1 generation, and SPA
-                    static serving.
-                  </td>
-                </tr>
-                <tr>
-                  <td className="mono">backend/src/worker/</td>
-                  <td>
-                    Redis Streams consumer group (<code className="mono">analytics</code>), DLQ
-                    routing, retention pruning, and heartbeat.
-                  </td>
-                </tr>
-                <tr>
-                  <td className="mono">frontend/</td>
-                  <td>
-                    React 19 + TanStack Query + GSAP + editorial SVG schematics compiled into static
-                    assets served by Fastify.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="ledger-wrap">
+              <table className="docs-spec-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Workspace</th>
+                    <th scope="col">Responsibility</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="mono">shared/</td>
+                    <td>
+                      Zod contracts, error envelope schemas, and Base62/reserved-code constants
+                      shared by API, worker, and React.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="mono">backend/src/api/</td>
+                    <td>
+                      Fastify routes, CSRF/origin/session guards, OpenAPI 3.1 generation, and SPA
+                      static serving.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="mono">backend/src/worker/</td>
+                    <td>
+                      Redis Streams consumer group (<code className="mono">analytics</code>), DLQ
+                      routing, retention pruning, and heartbeat.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="mono">frontend/</td>
+                    <td>
+                      React 19 + TanStack Query + GSAP + vector schematics compiled into static
+                      assets served by Fastify.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       );
@@ -304,24 +310,26 @@ function SectionBody({ section }: { readonly section: DocSection }) {
               PostgreSQL-backed sessions—is documented in{" "}
               <code className="mono">docs/decisions/</code>.
             </p>
-            <table className="docs-spec-table">
-              <thead>
-                <tr>
-                  <th>Record</th>
-                  <th>Decision</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ADR_LIST.map((adr) => (
-                  <tr key={adr.id}>
-                    <td className="mono" style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
-                      {adr.id}
-                    </td>
-                    <td>{adr.title}</td>
+            <div className="ledger-wrap">
+              <table className="docs-spec-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Record</th>
+                    <th scope="col">Decision</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ADR_LIST.map((adr) => (
+                    <tr key={adr.id}>
+                      <td className="mono" style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                        {adr.id}
+                      </td>
+                      <td>{adr.title}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       );
@@ -333,7 +341,9 @@ export function DocsPage() {
   const { sectionId } = useParams<{ sectionId?: string }>();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const headerRef = useRef<HTMLDivElement | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const articleTopRef = useRef<HTMLDivElement | null>(null);
+  const didMountRef = useRef(false);
 
   const activeIndex = Math.max(
     0,
@@ -368,25 +378,31 @@ export function DocsPage() {
     });
   }, [searchQuery]);
 
+  const groupedSections = useMemo(() => {
+    const groups: { label: DocSection["category"]; items: DocSection[] }[] = [
+      { label: "How to Use", items: [] },
+      { label: "How It Is Built", items: [] },
+    ];
+    for (const sec of filteredSections) {
+      const target = groups.find((g) => g.label === sec.category);
+      if (target) target.items.push(sec);
+    }
+    return groups.filter((g) => g.items.length > 0);
+  }, [filteredSections]);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    articleTopRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [activeSection.id]);
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(headerRef.current, {
-          autoAlpha: 0,
-          y: 10,
-          duration: 0.35,
-          ease: "power2.out",
-        });
-      });
-      return () => mm.revert();
-    },
-    { scope: headerRef, dependencies: [activeSection.id] },
-  );
+  /** Navigates to a documentation section and closes the mobile drawer. */
+  function selectSection(id: string): void {
+    setMobileNavOpen(false);
+    void navigate(`/docs/${id}`);
+  }
 
   return (
     <div>
@@ -394,8 +410,8 @@ export function DocsPage() {
         <div>
           <h1 className="page-title">Documentation &amp; Architecture</h1>
           <p className="page-subtitle">
-            How to deploy and operate URLNest, paired with GSAP-animated schematic diagrams of how
-            every request flows.
+            Deploy and operate URLNest, alongside interactive system diagrams for request and
+            analytics flows.
           </p>
         </div>
 
@@ -407,58 +423,119 @@ export function DocsPage() {
 
       <div className="docs-layout">
         <aside className="docs-sidebar" aria-label="Documentation sections">
-          <div className="search-wrap" style={{ maxWidth: "100%" }}>
-            <Search size={14} aria-hidden="true" />
-            <input
-              className="input-control"
-              type="search"
-              aria-label="Search documentation and diagrams"
-              placeholder="Search docs, Redis, DLQ, Base62..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+          <button
+            type="button"
+            className="docs-mobile-picker-btn"
+            aria-expanded={mobileNavOpen}
+            aria-controls="docs-nav-drawer"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+              <List size={15} aria-hidden="true" />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {activeSection.order} · {activeSection.title}
+              </span>
+            </span>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+              style={{
+                flexShrink: 0,
+                transform: mobileNavOpen ? "rotate(180deg)" : "none",
+                transition: "transform var(--motion-fast)",
+              }}
             />
-          </div>
+          </button>
 
-          <nav className="docs-nav-list" aria-label="Section index">
-            {filteredSections.length === 0 ? (
-              <p className="panel-meta" style={{ padding: "8px 4px", margin: 0 }}>
-                No matching sections.
-              </p>
-            ) : (
-              filteredSections.map((sec) => (
+          <div
+            id="docs-nav-drawer"
+            className={
+              mobileNavOpen || searchQuery.trim().length > 0
+                ? "docs-nav-drawer is-open"
+                : "docs-nav-drawer"
+            }
+          >
+            <div className="search-wrap" style={{ maxWidth: "100%", position: "relative" }}>
+              <Search size={14} aria-hidden="true" />
+              <input
+                className="input-control"
+                style={{ paddingRight: searchQuery ? 36 : undefined }}
+                type="search"
+                aria-label="Search documentation and diagrams"
+                placeholder="Search docs, Redis, DLQ, Base62..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
                 <button
-                  key={sec.id}
                   type="button"
-                  className="docs-nav-btn"
-                  aria-current={sec.id === activeSection.id ? "true" : undefined}
-                  onClick={() => void navigate(`/docs/${sec.id}`)}
+                  className="docs-search-clear"
+                  aria-label="Clear documentation search"
+                  onClick={() => setSearchQuery("")}
                 >
-                  <span>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 11, color: "var(--text-muted)", marginRight: 8 }}
-                    >
-                      {sec.order}
-                    </span>
-                    {sec.title}
-                  </span>
-                  {sec.diagramId && (
-                    <span className="kbd-hint" style={{ flexShrink: 0 }}>
-                      GSAP
-                    </span>
-                  )}
+                  <X size={14} aria-hidden="true" />
                 </button>
-              ))
-            )}
-          </nav>
+              )}
+            </div>
+
+            <nav className="docs-nav-list" aria-label="Section index">
+              {filteredSections.length === 0 ? (
+                <div style={{ display: "grid", gap: 8, padding: "8px 4px" }}>
+                  <p className="panel-meta" style={{ margin: 0 }}>
+                    No sections match &ldquo;{searchQuery.trim()}&rdquo;.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ width: "fit-content" }}
+                    onClick={() => setSearchQuery("")}
+                  >
+                    Clear search
+                  </button>
+                </div>
+              ) : (
+                groupedSections.map((group) => (
+                  <div key={group.label} className="docs-nav-group">
+                    <div className="docs-nav-group-label">{group.label}</div>
+                    {group.items.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        className="docs-nav-btn"
+                        aria-current={sec.id === activeSection.id ? "true" : undefined}
+                        onClick={() => selectSection(sec.id)}
+                      >
+                        <span>
+                          <span
+                            className="mono"
+                            style={{ fontSize: 12, color: "var(--text-muted)", marginRight: 8 }}
+                          >
+                            {sec.order}
+                          </span>
+                          {sec.title}
+                        </span>
+                        {sec.diagramId && (
+                          <span className="kbd-hint" style={{ flexShrink: 0 }}>
+                            Diagram
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ))
+              )}
+            </nav>
+          </div>
         </aside>
 
         <article className="docs-article" aria-label={activeSection.title}>
           <div
-            ref={headerRef}
+            id="docs-article-top"
+            ref={articleTopRef}
             style={{
               paddingBottom: 16,
               borderBottom: "1px solid var(--border-strong)",
+              scrollMarginTop: 76,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -471,8 +548,8 @@ export function DocsPage() {
               style={{
                 margin: "10px 0 6px",
                 fontSize: "clamp(1.45rem, 2.2vw, 1.9rem)",
-                fontWeight: 800,
-                letterSpacing: "-0.03em",
+                fontWeight: 700,
+                letterSpacing: "-0.025em",
               }}
             >
               {activeSection.title}
@@ -481,6 +558,17 @@ export function DocsPage() {
               {activeSection.summary}
             </p>
           </div>
+
+          <details className="docs-inline-toc">
+            <summary>On this page ({activeSection.headings.length})</summary>
+            <div className="docs-inline-toc-links">
+              {activeSection.headings.map((heading) => (
+                <a key={heading.id} href={`#${heading.id}`} className="docs-toc-link">
+                  {heading.label}
+                </a>
+              ))}
+            </div>
+          </details>
 
           <SectionBody section={activeSection} />
 
@@ -498,7 +586,7 @@ export function DocsPage() {
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => void navigate(`/docs/${prevSection.id}`)}
+                onClick={() => selectSection(prevSection.id)}
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>{prevSection.title}</span>
@@ -511,7 +599,7 @@ export function DocsPage() {
               <button
                 type="button"
                 className="ts-button"
-                onClick={() => void navigate(`/docs/${nextSection.id}`)}
+                onClick={() => selectSection(nextSection.id)}
               >
                 <span>Next: {nextSection.title}</span>
                 <ArrowRight size={14} aria-hidden="true" />
@@ -530,67 +618,41 @@ export function DocsPage() {
 
           <div
             style={{
-              marginTop: 14,
-              paddingTop: 14,
+              marginTop: 10,
+              paddingTop: 12,
               borderTop: "1px solid var(--border)",
               display: "grid",
-              gap: 6,
+              gap: 4,
             }}
           >
-            <strong style={{ fontSize: 12, color: "var(--text)" }}>Quick jump to diagrams</strong>
+            <strong style={{ fontSize: 12, color: "var(--text)", marginBottom: 4 }}>
+              Quick jump to diagrams
+            </strong>
             <button
               type="button"
-              className="docs-toc-link"
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onClick={() => void navigate("/docs/redirect-flow")}
+              className="docs-toc-link docs-toc-btn"
+              onClick={() => selectSection("redirect-flow")}
             >
               03 · Redirect &amp; Cache-Aside
             </button>
             <button
               type="button"
-              className="docs-toc-link"
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onClick={() => void navigate("/docs/analytics-pipeline")}
+              className="docs-toc-link docs-toc-btn"
+              onClick={() => selectSection("analytics-pipeline")}
             >
               04 · Async Streams Pipeline
             </button>
             <button
               type="button"
-              className="docs-toc-link"
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onClick={() => void navigate("/docs/system-architecture")}
+              className="docs-toc-link docs-toc-btn"
+              onClick={() => selectSection("system-architecture")}
             >
               05 · Container &amp; Supervisor
             </button>
             <button
               type="button"
-              className="docs-toc-link"
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onClick={() => void navigate("/docs/data-model-security")}
+              className="docs-toc-link docs-toc-btn"
+              onClick={() => selectSection("data-model-security")}
             >
               06 · Base62 &amp; Cache Races
             </button>

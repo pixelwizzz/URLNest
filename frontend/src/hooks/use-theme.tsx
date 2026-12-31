@@ -2,7 +2,7 @@
  * Light and dark theme context synchronized with `document.documentElement.dataset.theme`.
  */
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 /** Supported visual color themes. */
 export type ThemeMode = "light" | "dark";
@@ -36,11 +36,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
-  const value: ThemeContextValue = {
-    theme,
-    setTheme: setThemeState,
-    toggleTheme: () => setThemeState((current) => (current === "light" ? "dark" : "light")),
-  };
+  const toggleTheme = useCallback(
+    () => setThemeState((current) => (current === "light" ? "dark" : "light")),
+    [],
+  );
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme,
+      setTheme: setThemeState,
+      toggleTheme,
+    }),
+    [theme, toggleTheme],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

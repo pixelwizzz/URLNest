@@ -1,6 +1,7 @@
 /**
- * Signature "Follow the request" Route Trace diagram illustrating how a short code
- * resolves through the Edge, Redis cache-aside layer, PostgreSQL, and 302 destination.
+ * Midnight Transit signature "Follow the request" RouteTrace corridor showing how a
+ * short code resolves across Edge, Redis cache-aside (50ms), PostgreSQL, and 302/410.
+ * Uses a connected transit corridor rail and station markers rather than nested cards.
  */
 
 import { ArrowRight } from "lucide-react";
@@ -15,16 +16,18 @@ interface RouteTraceProps {
   readonly mode?: "live" | "cache-hit" | "cache-miss";
 }
 
-/** Formats destination hostname concisely for trace node labels. */
-function summarizeHost(urlString: string): string {
+/** Formats destination URL concisely (`host/path`) for station 04 without multi-line wrapping. */
+function summarizeTarget(urlString: string): string {
   try {
-    return new URL(urlString).host;
+    const parsed = new URL(urlString);
+    const full = `${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}`;
+    return full.length > 34 ? `${full.slice(0, 31)}...` : full;
   } catch {
-    return urlString;
+    return urlString.length > 34 ? `${urlString.slice(0, 31)}...` : urlString;
   }
 }
 
-/** Renders the 4-stage routing trace aligned to the link's current lifecycle state. */
+/** Renders the 4-stage transit-corridor routing trace aligned to lifecycle state. */
 export function RouteTrace({
   shortCode,
   destinationUrl,
@@ -32,24 +35,26 @@ export function RouteTrace({
   expiresAt,
   mode = "live",
 }: RouteTraceProps) {
-  const host = summarizeHost(destinationUrl);
+  const host = summarizeTarget(destinationUrl);
   const isBlocked = status !== "active";
   const isMiss = mode === "cache-miss";
 
-  const edgeClass = isBlocked ? "is-lit-danger" : "is-lit-accent";
-  const redisClass = isBlocked
+  const lineTone = isBlocked
     ? status === "expired"
-      ? "is-lit-warn"
-      : "is-lit-danger"
+      ? "warning"
+      : "danger"
     : isMiss
-      ? "is-lit-warn"
-      : "is-lit-active";
-  const dbClass = isBlocked ? "" : isMiss ? "is-lit-accent" : "";
-  const destClass = isBlocked ? "is-lit-danger" : "is-lit-active";
+      ? "accent"
+      : "success";
+
+  const edgeTone = isBlocked ? "danger" : "accent";
+  const redisTone = isBlocked ? (status === "expired" ? "warning" : "danger") : isMiss ? "warning" : "success";
+  const dbTone = isBlocked ? "muted" : isMiss ? "accent" : "muted";
+  const destTone = isBlocked ? "danger" : "success";
 
   const responseSummary =
     status === "active"
-      ? "302 Found → " + host
+      ? `302 Found → ${host}`
       : status === "expired"
         ? "410 Gone (expired)"
         : "410 Gone (inactive)";
@@ -57,58 +62,100 @@ export function RouteTrace({
   const redisNote = isMiss
     ? "Miss → SET NX 3600s"
     : expiresAt
-      ? `Key ttl <= expiry`
-      : "urlnest:url:" + shortCode;
+      ? "Key TTL capped to expiry"
+      : `urlnest:url:${shortCode}`;
+
+  const stations: Array<{
+    step: string;
+    name: string;
+    title: string;
+    detail: string;
+    isMonoDetail?: boolean;
+    fullTitle?: string;
+    tone: string;
+    active: boolean;
+  }> = [
+    {
+      step: "01",
+      name: "Edge",
+      title: `GET /${shortCode}`,
+      detail: "HEAD skips click stream",
+      tone: edgeTone,
+      active: true,
+    },
+    {
+      step: "02",
+      name: "Redis (50ms)",
+      title: isMiss ? "Cache miss" : "Cache-aside hit",
+      detail: redisNote,
+      isMonoDetail: !isMiss && !expiresAt,
+      tone: redisTone,
+      active: true,
+    },
+    {
+      step: "03",
+      name: "PostgreSQL 17",
+      title: "Source of truth",
+      detail: isMiss ? "SELECT + SET NX fill" : isBlocked ? "Not queried" : "Bypassed on hit",
+      tone: dbTone,
+      active: isMiss && !isBlocked,
+    },
+    {
+      step: "04",
+      name: "Response",
+      title: status === "active" ? "HTTP 302 + XADD" : "HTTP 410 Gone",
+      detail: status === "active" ? summarizeTarget(destinationUrl) : "Redirect blocked",
+      isMonoDetail: status === "active",
+      ...(status === "active" ? { fullTitle: destinationUrl } : {}),
+      tone: destTone,
+      active: true,
+    },
+  ];
 
   return (
-    <section className="route-trace-card" aria-label="Request route trace">
-      <div className="panel-head" style={{ marginBottom: 4 }}>
+    <section className="panel route-corridor" aria-label="Request route trace">
+      <div className="panel-head" style={{ marginBottom: 6 }}>
         <h2 className="panel-title">Route trace</h2>
-        <span
-          className="panel-meta mono"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          <span>/{shortCode}</span>
-          <ArrowRight size={13} aria-hidden="true" />
+        <span className="route-corridor-summary">
+          <span className="mono" style={{ whiteSpace: "nowrap", fontWeight: 600 }}>
+            /{shortCode}
+          </span>
+          <ArrowRight size={13} aria-hidden="true" style={{ flexShrink: 0 }} />
           <span>{responseSummary}</span>
         </span>
       </div>
       <p className="field-hint" style={{ margin: 0 }}>
         {status === "active"
-          ? "Active links serve HTTP 302 with Cache-Control: private, no-store and queue a click event to Redis Streams."
+          ? "Active links serve HTTP 302 (no-store) and enqueue a click event to Redis Streams."
           : "Inactive and expired links return HTTP 410 Gone and never count clicks."}
       </p>
 
-      <div className="route-trace-nodes">
-        <div className={`trace-node ${edgeClass}`}>
-          <span className="trace-step">1. Edge</span>
-          <span className="trace-title">GET /{shortCode}</span>
-          <span className="trace-detail">HEAD skips stream</span>
-        </div>
-
-        <div className={`trace-node ${redisClass}`}>
-          <span className="trace-step">2. Redis cache (50ms)</span>
-          <span className="trace-title">{isMiss ? "Cache miss" : "Cache-aside"}</span>
-          <span className="trace-detail" title={redisNote}>
-            {redisNote}
-          </span>
-        </div>
-
-        <div className={`trace-node ${dbClass}`}>
-          <span className="trace-step">3. PostgreSQL</span>
-          <span className="trace-title">Source of truth</span>
-          <span className="trace-detail">{isMiss ? "SELECT + SET NX" : "Fallback on miss"}</span>
-        </div>
-
-        <div className={`trace-node ${destClass}`}>
-          <span className="trace-step">4. Response</span>
-          <span className="trace-title">
-            {status === "active" ? "HTTP 302 + XADD" : "HTTP 410 Gone"}
-          </span>
-          <span className="trace-detail" title={status === "active" ? destinationUrl : undefined}>
-            {status === "active" ? destinationUrl : "Redirect blocked"}
-          </span>
-        </div>
+      <div className={`transit-track is-line-${lineTone}`} role="list" aria-label="Routing stages">
+        {stations.map((station) => (
+          <div
+            key={station.step}
+            role="listitem"
+            className={`transit-station is-tone-${station.tone} ${station.active ? "is-active" : "is-bypassed"}`}
+          >
+            <div className="transit-rail-row" aria-hidden="true">
+              <span className="transit-connector" />
+              <span className="transit-interchange" />
+              <span className="transit-connector" />
+            </div>
+            <div className="transit-station-body">
+              <span className="trace-step tabular">
+                {station.step} · {station.name}
+              </span>
+              <strong className="trace-title">{station.title}</strong>
+              <span
+                className={`trace-detail ${station.isMonoDetail ? "mono" : ""}`}
+                title={station.fullTitle}
+              >
+                {station.detail}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

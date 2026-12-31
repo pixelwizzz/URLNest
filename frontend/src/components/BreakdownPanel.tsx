@@ -36,10 +36,20 @@ export function BreakdownPanel({ from, to, urlId }: BreakdownPanelProps) {
     items.length > 0 &&
     items.every((item) => item.value.toLowerCase() === "unknown");
 
+  const limit = view === "table" ? 10 : 8;
+  const visibleItems = items.slice(0, limit);
+
   return (
     <section className="panel" aria-label="Traffic breakdown">
       <div className="panel-head">
-        <h2 className="panel-title">Breakdown</h2>
+        <div>
+          <h2 className="panel-title">Breakdown</h2>
+          {items.length > limit && (
+            <span className="panel-meta">
+              Showing top {limit} of {items.length}
+            </span>
+          )}
+        </div>
         <div className="segmented" role="group" aria-label="Breakdown view mode">
           <button type="button" aria-pressed={view === "bars"} onClick={() => setView("bars")}>
             Bars
@@ -51,13 +61,15 @@ export function BreakdownPanel({ from, to, urlId }: BreakdownPanelProps) {
       </div>
 
       <div className="filter-bar" style={{ marginBottom: 14 }}>
-        <div className="segmented" role="tablist" aria-label="Breakdown dimension">
+        <div
+          className="segmented segmented-full-mobile"
+          role="group"
+          aria-label="Breakdown dimension"
+        >
           {DIMENSIONS.map((item) => (
             <button
               key={item.key}
               type="button"
-              role="tab"
-              aria-selected={dimension === item.key}
               aria-pressed={dimension === item.key}
               onClick={() => setDimension(item.key)}
             >
@@ -70,8 +82,9 @@ export function BreakdownPanel({ from, to, urlId }: BreakdownPanelProps) {
       {onlyUnknownCountries && (
         <div className="alert-banner is-warning" style={{ marginBottom: 12 }}>
           <span>
-            GeoIP database is not configured (`GEOIP_DB_PATH`). Country lookups record as{" "}
-            <code className="mono">unknown</code> without storing visitor IP addresses.
+            GeoIP database is not configured (<code className="mono">GEOIP_DB_PATH</code>). Country
+            lookups record as <code className="mono">unknown</code> without storing visitor IP
+            addresses.
           </span>
         </div>
       )}
@@ -98,13 +111,17 @@ export function BreakdownPanel({ from, to, urlId }: BreakdownPanelProps) {
           <table className="ledger-table tabular">
             <thead>
               <tr>
-                <th>Value</th>
-                <th className="num-col">Clicks</th>
-                <th className="num-col">Share</th>
+                <th scope="col">Value</th>
+                <th scope="col" className="num-col">
+                  Clicks
+                </th>
+                <th scope="col" className="num-col">
+                  Share
+                </th>
               </tr>
             </thead>
             <tbody>
-              {items.slice(0, 10).map((item) => {
+              {visibleItems.map((item) => {
                 const share =
                   totalClicks > 0 ? ((item.clicks / totalClicks) * 100).toFixed(1) : "0.0";
                 return (
@@ -120,7 +137,7 @@ export function BreakdownPanel({ from, to, urlId }: BreakdownPanelProps) {
         </div>
       ) : (
         <div className="breakdown-list tabular">
-          {items.slice(0, 8).map((item) => {
+          {visibleItems.map((item) => {
             const barWidth = Math.max(4, Math.round((item.clicks / maxItemClicks) * 100));
             const share = totalClicks > 0 ? ((item.clicks / totalClicks) * 100).toFixed(1) : "0.0";
             return (

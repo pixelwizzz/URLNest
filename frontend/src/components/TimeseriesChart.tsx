@@ -1,8 +1,9 @@
 /**
- * Accessible SVG timeseries area+line chart with crosshair inspection and table alternative.
+ * Accessible SVG timeseries area+line chart with single-stop keyboard scrubbing
+ * (ArrowLeft/ArrowRight), pointer scrubbing, and table alternative.
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 /** Single UTC date click point. */
 export interface TimeseriesPoint {
@@ -29,7 +30,15 @@ function formatShortDate(isoDate: string): string {
   });
 }
 
-/** Renders daily UTC click volume with interactive hover/focus readout and a table view toggle. */
+/** Formats compact axis ticks without clipping 5+ digit totals. */
+function formatAxisTick(value: number): string {
+  if (value >= 10_000) {
+    return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return value.toLocaleString();
+}
+
+/** Renders daily UTC click volume with keyboard/pointer scrub readout and a table view toggle. */
 export function TimeseriesChart({
   points,
   isLoading,
@@ -40,6 +49,7 @@ export function TimeseriesChart({
   const [view, setView] = useState<"chart" | "table">("chart");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const gradientId = useId();
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   if (isLoading) {
     return (
@@ -73,13 +83,12 @@ export function TimeseriesChart({
   const maxClicks = Math.max(1, ...points.map((p) => p.clicks));
   const totalInRange = points.reduce((acc, p) => acc + p.clicks, 0);
 
-  // SVG coordinate box (responsive via viewBox).
   const width = 760;
   const height = 224;
-  const padLeft = 44;
+  const padLeft = 52;
   const padRight = 24;
   const padTop = 16;
-  const padBottom = 32;
+  const padBottom = 34;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -104,12 +113,45 @@ export function TimeseriesChart({
   const inspected = activeIndex !== null ? coords[activeIndex] : undefined;
   const tickStep = Math.max(1, Math.floor(points.length / 5));
 
+  /** Maps a pointer X coordinate in the SVG to the nearest daily point index. */
+  function handlePointerUpdate(event: PointerEvent<SVGSVGElement>): void {
+    if (!svgRef.current || points.length === 0) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = ((event.clientX - rect.left) / rect.width) * width;
+    const clampedRatio = Math.min(1, Math.max(0, (svgX - padLeft) / plotW));
+    const idx = Math.round(clampedRatio * Math.max(0, points.length - 1));
+    setActiveIndex(idx);
+  }
+
+  /** Supports single-stop keyboard scrubbing across daily points without a 90-stop trap. */
+  function handleChartKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (points.length === 0) return;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setActiveIndex((prev) => (prev === null ? 0 : Math.min(points.length - 1, prev + 1)));
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setActiveIndex((prev) =>
+        prev === null ? points.length - 1 : Math.max(0, prev - 1),
+      );
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActiveIndex(points.length - 1);
+    } else if (event.key === "Escape") {
+      setActiveIndex(null);
+    }
+  }
+
   return (
     <section className="panel" aria-label={title}>
       <div className="panel-head">
         <div>
           <h2 className="panel-title">{title}</h2>
-          <span className="panel-meta tabular">
+          <span className="panel-meta tabular" aria-live="polite">
             {inspected
               ? `${inspected.point.date}: ${inspected.point.clicks.toLocaleString()} clicks`
               : `${totalInRange.toLocaleString()} clicks across ${points.length} UTC days`}
@@ -137,8 +179,10 @@ export function TimeseriesChart({
           <table className="ledger-table tabular">
             <thead>
               <tr>
-                <th>UTC date</th>
-                <th className="num-col">Clicks</th>
+                <th scope="col">UTC date</th>
+                <th scope="col" className="num-col">
+                  Clicks
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -155,115 +199,123 @@ export function TimeseriesChart({
           </table>
         </div>
       ) : (
-        <svg
-          className="chart-svg"
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={`${title}: ${totalInRange.toLocaleString()} total clicks`}
-          onMouseLeave={() => setActiveIndex(null)}
+        <div
+          className="chart-scrub-box"
+          tabIndex={0}
+          role="slider"
+          aria-label={`${title}: use Left and Right arrow keys to inspect daily click counts`}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, points.length - 1)}
+          aria-valuenow={activeIndex ?? Math.max(0, points.length - 1)}
+          aria-valuetext={
+            inspected
+              ? `${inspected.point.date}: ${inspected.point.clicks.toLocaleString()} clicks`
+              : `${totalInRange.toLocaleString()} total clicks`
+          }
+          onKeyDown={handleChartKeyDown}
+          onFocus={() => {
+            if (activeIndex === null && points.length > 0) {
+              setActiveIndex(points.length - 1);
+            }
+          }}
+          onBlur={() => setActiveIndex(null)}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
+          <svg
+            ref={svgRef}
+            className="chart-svg"
+            viewBox={`0 0 ${width} ${height}`}
+            aria-hidden="true"
+            onPointerMove={handlePointerUpdate}
+            onPointerDown={handlePointerUpdate}
+            onPointerLeave={() => setActiveIndex(null)}
+          >
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
 
-          {[0, 0.5, 1].map((fraction) => {
-            const y = padTop + plotH * (1 - fraction);
-            const val = Math.round(maxClicks * fraction);
-            return (
-              <g key={fraction}>
-                <line
-                  x1={padLeft}
-                  x2={width - padRight}
-                  y1={y}
-                  y2={y}
-                  stroke="var(--border)"
-                  strokeDasharray={fraction === 0 ? undefined : "3 4"}
-                />
-                <text
-                  x={padLeft - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  fontSize="11"
-                  fill="var(--text-muted)"
-                  fontFamily="var(--font-mono)"
-                >
-                  {val}
-                </text>
-              </g>
-            );
-          })}
-
-          {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
-          {linePath && (
-            <path
-              d={linePath}
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          )}
-
-          {inspected && (
-            <g>
-              <line
-                x1={inspected.x}
-                x2={inspected.x}
-                y1={padTop}
-                y2={padTop + plotH}
-                stroke="var(--border-strong)"
-                strokeWidth="1"
-              />
-              <circle
-                cx={inspected.x}
-                cy={inspected.y}
-                r="4.5"
-                fill="var(--accent)"
-                stroke="var(--surface)"
-                strokeWidth="2"
-              />
-            </g>
-          )}
-
-          {coords.map((c, index) => {
-            const showLabel = index === 0 || index === coords.length - 1 || index % tickStep === 0;
-            const slotW = coords.length > 1 ? plotW / (coords.length - 1) : plotW;
-            return (
-              <g key={c.point.date}>
-                {showLabel && (
+            {[0, 0.5, 1].map((fraction) => {
+              const y = padTop + plotH * (1 - fraction);
+              const val = Math.round(maxClicks * fraction);
+              return (
+                <g key={fraction}>
+                  <line
+                    x1={padLeft}
+                    x2={width - padRight}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--border)"
+                    strokeDasharray={fraction === 0 ? undefined : "3 4"}
+                  />
                   <text
-                    x={c.x}
-                    y={height - 6}
-                    textAnchor={
-                      index === 0 ? "start" : index === coords.length - 1 ? "end" : "middle"
-                    }
-                    fontSize="11"
+                    x={padLeft - 8}
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="12"
                     fill="var(--text-muted)"
                     fontFamily="var(--font-mono)"
                   >
-                    {formatShortDate(c.point.date)}
+                    {formatAxisTick(val)}
                   </text>
-                )}
-                <rect
-                  x={c.x - slotW / 2}
-                  y={padTop}
-                  width={Math.max(slotW, 8)}
-                  height={plotH}
-                  fill="transparent"
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${c.point.date}: ${c.point.clicks} clicks`}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onFocus={() => setActiveIndex(index)}
+                </g>
+              );
+            })}
+
+            {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
+            {linePath && (
+              <path
+                d={linePath}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
+
+            {inspected && (
+              <g>
+                <line
+                  x1={inspected.x}
+                  x2={inspected.x}
+                  y1={padTop}
+                  y2={padTop + plotH}
+                  stroke="var(--border-strong)"
+                  strokeWidth="1.2"
+                />
+                <circle
+                  cx={inspected.x}
+                  cy={inspected.y}
+                  r="4.5"
+                  fill="var(--accent)"
+                  stroke="var(--surface)"
+                  strokeWidth="2"
                 />
               </g>
-            );
-          })}
-        </svg>
+            )}
+
+            {coords.map((c, index) => {
+              const showLabel = index === 0 || index === coords.length - 1 || index % tickStep === 0;
+              return showLabel ? (
+                <text
+                  key={c.point.date}
+                  x={c.x}
+                  y={height - 8}
+                  textAnchor={
+                    index === 0 ? "start" : index === coords.length - 1 ? "end" : "middle"
+                  }
+                  fontSize="12"
+                  fill="var(--text-muted)"
+                  fontFamily="var(--font-mono)"
+                >
+                  {formatShortDate(c.point.date)}
+                </text>
+              ) : null;
+            })}
+          </svg>
+        </div>
       )}
     </section>
   );

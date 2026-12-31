@@ -5,6 +5,7 @@
 
 import {
   ApiErrorBodySchema,
+  ReadyHealthResponseSchema,
   type AnalyticsBreakdownResponse,
   type AnalyticsDimension,
   type AnalyticsRecentResponse,
@@ -132,7 +133,22 @@ function buildQuery(params: Record<string, string | number | undefined>): string
 
 /** Typed API methods covering health, setup, auth, URLs, analytics, and settings. */
 export const api = {
-  getReadyHealth: () => requestJson<ReadyHealthResponse>("/health/ready"),
+  getReadyHealth: async (): Promise<ReadyHealthResponse> => {
+    const response = await fetch("/health/ready", { credentials: "include" });
+    const text = await response.text();
+    if (text.length > 0) {
+      const parsedJson: unknown = JSON.parse(text);
+      const parsedHealth = ReadyHealthResponseSchema.safeParse(parsedJson);
+      if (parsedHealth.success) {
+        return parsedHealth.data;
+      }
+    }
+    throw new ApiClientError({
+      status: response.status,
+      code: "HEALTH_UNAVAILABLE",
+      message: `Health probe failed with status ${response.status}.`,
+    });
+  },
   getSetupStatus: () => requestJson<SetupStatusResponse>("/api/v1/setup"),
   completeSetup: (payload: SetupRequest) =>
     requestJson<SetupResponse>("/api/v1/setup", {

@@ -1,17 +1,17 @@
 /**
- * Settings screen managing retention policies, appearance theme, and administrator password.
- * Allows theme switching in preview mode while gating server settings behind admin sign-in.
+ * Administrator settings view (`/app/settings`) for theme selection,
+ * click/visitor data retention windows, and password rotation.
  */
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogIn, Moon, Sun } from "lucide-react";
+import { Eye, EyeOff, LogIn, Moon, Sun } from "lucide-react";
 import { useAuthSession, useChangePasswordMutation, useSetupStatus } from "../hooks/use-auth.js";
 import { useTheme } from "../hooks/use-theme.js";
 import { useSettings, useUpdateSettingsMutation } from "../hooks/use-urlnest-data.js";
 import { ApiClientError } from "../services/api-client.js";
 
-/** Renders data retention, theme, and password change controls. */
+/** Renders operational preferences, retention window controls, and password management. */
 export function SettingsPage() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
@@ -31,6 +31,9 @@ export function SettingsPage() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,9 +66,14 @@ export function SettingsPage() {
     event.preventDefault();
     setPasswordError(null);
 
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError("New passwords do not match. Re-enter both fields identically.");
+      return;
+    }
+
     try {
       await changePassword.mutateAsync({ currentPassword, newPassword });
-      void navigate("/login", { replace: true });
+      void navigate("/login", { state: { passwordChanged: true }, replace: true });
     } catch (error: unknown) {
       setPasswordError(
         error instanceof ApiClientError ? error.message : "Could not update password.",
@@ -79,34 +87,31 @@ export function SettingsPage() {
         <div>
           <h1 className="page-title">Settings</h1>
           <p className="page-subtitle">
-            Configure appearance theme, retention windows, and administrator credentials.
+            Theme preferences, privacy retention windows, and administrator credentials.
           </p>
         </div>
       </div>
 
       <section className="panel" aria-label="Appearance">
-        <div className="panel-head">
+        <div className="panel-head" style={{ marginBottom: 0 }}>
           <div>
             <h2 className="panel-title">Appearance</h2>
-            <p className="panel-meta" style={{ margin: "2px 0 0" }}>
-              Switch between archival Mineral Paper light mode and Carbon Obsidian dark mode.
+            <p className="panel-meta" style={{ margin: "4px 0 0" }}>
+              Switch between crisp neutral Light mode and high-contrast Graphite Dark mode.
             </p>
           </div>
+
           <div className="segmented" role="group" aria-label="Color theme">
-            <button
-              type="button"
-              aria-pressed={theme === "light"}
-              onClick={() => setTheme("light")}
-            >
+            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Sun size={14} aria-hidden="true" />
-                Paper
+                Light
               </span>
             </button>
             <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Moon size={14} aria-hidden="true" />
-                Obsidian
+                Dark
               </span>
             </button>
           </div>
@@ -115,12 +120,11 @@ export function SettingsPage() {
 
       {!isAuthenticated ? (
         <section className="panel" aria-label="Administrator settings locked">
-          <div className="panel-head">
+          <div className="panel-head" style={{ marginBottom: 12 }}>
             <div>
               <h2 className="panel-title">Data retention &amp; credentials</h2>
               <p className="panel-meta" style={{ margin: "4px 0 0" }}>
-                Sign in as the administrator to configure PostgreSQL retention windows or rotate
-                your password.
+                Sign in as the administrator to unlock PostgreSQL retention and password controls.
               </p>
             </div>
             <Link to={authPath} className="ts-button">
@@ -128,6 +132,11 @@ export function SettingsPage() {
               <span>{authPath === "/setup" ? "Complete setup" : "Admin sign in"}</span>
             </Link>
           </div>
+
+          <ul className="panel-meta" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
+            <li>Configure raw click event pruning and visitor hash retention windows (1–3650 days).</li>
+            <li>Rotate the Argon2id administrator password and revoke all active sessions.</li>
+          </ul>
         </section>
       ) : (
         <>
@@ -142,13 +151,26 @@ export function SettingsPage() {
               </div>
             </div>
 
+            {settingsQuery.isError && (
+              <div className="alert-banner is-error" role="alert" style={{ marginBottom: 14 }}>
+                <span>Could not load saved retention settings.</span>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => void settingsQuery.refetch()}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
             {retentionNotice && (
-              <div className="alert-banner is-success" style={{ marginBottom: 14 }}>
+              <div className="alert-banner is-success" role="status" style={{ marginBottom: 14 }}>
                 <span>{retentionNotice}</span>
               </div>
             )}
             {retentionError && (
-              <div className="alert-banner is-error" style={{ marginBottom: 14 }}>
+              <div className="alert-banner is-error" role="alert" style={{ marginBottom: 14 }}>
                 <span>{retentionError}</span>
               </div>
             )}
@@ -203,7 +225,7 @@ export function SettingsPage() {
                 <button
                   type="submit"
                   className="ts-button"
-                  disabled={settingsQuery.isLoading || updateSettings.isPending}
+                  disabled={settingsQuery.isLoading || settingsQuery.isError || updateSettings.isPending}
                 >
                   {updateSettings.isPending ? "Saving..." : "Save retention policy"}
                 </button>
@@ -222,7 +244,7 @@ export function SettingsPage() {
             </div>
 
             {passwordError && (
-              <div className="alert-banner is-error" style={{ marginBottom: 14 }}>
+              <div className="alert-banner is-error" role="alert" style={{ marginBottom: 14 }}>
                 <span>{passwordError}</span>
               </div>
             )}
@@ -237,33 +259,80 @@ export function SettingsPage() {
                 <label className="field-label" htmlFor="current-password">
                   Current password
                 </label>
-                <input
-                  id="current-password"
-                  className="input-control"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
+                <div className="input-reveal-wrap">
+                  <input
+                    id="current-password"
+                    className="input-control"
+                    type={showCurrentPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="input-reveal-btn"
+                    aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                    aria-pressed={showCurrentPassword}
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff size={15} aria-hidden="true" />
+                    ) : (
+                      <Eye size={15} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="field-stack">
                 <label className="field-label" htmlFor="new-password">
                   New password
                 </label>
+                <div className="input-reveal-wrap">
+                  <input
+                    id="new-password"
+                    className="input-control"
+                    type={showNewPassword ? "text" : "password"}
+                    required
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="input-reveal-btn"
+                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                    aria-pressed={showNewPassword}
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                  >
+                    {showNewPassword ? (
+                      <EyeOff size={15} aria-hidden="true" />
+                    ) : (
+                      <Eye size={15} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                <span className="field-hint">12 to 128 characters. Hashed with Argon2id.</span>
+              </div>
+
+              <div className="field-stack">
+                <label className="field-label" htmlFor="confirm-new-password">
+                  Confirm new password
+                </label>
                 <input
-                  id="new-password"
+                  id="confirm-new-password"
                   className="input-control"
-                  type="password"
+                  type={showNewPassword ? "text" : "password"}
                   required
                   minLength={12}
                   maxLength={128}
                   autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
                 />
-                <span className="field-hint">12 to 128 characters. Hashed with Argon2id.</span>
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end" }}>

@@ -2,7 +2,7 @@
  * Slide-over right-hand inspector drawer for creating a short URL without leaving context.
  */
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import type { UrlObject } from "@urlnest/shared";
 import { useCreateUrlMutation } from "../hooks/use-urlnest-data.js";
@@ -23,7 +23,10 @@ function localDatetimeToIso(localValue: string): string | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
 }
 
-/** Slide-over drawer for creating short URLs with instant copy and route preview. */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Slide-over drawer for creating short URLs with instant copy, focus trap, and route preview. */
 export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
   const [originalUrl, setOriginalUrl] = useState("");
   const [alias, setAlias] = useState("");
@@ -31,21 +34,12 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdUrl, setCreatedUrl] = useState<UrlObject | null>(null);
 
+  const panelRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const createMutation = useCreateUrlMutation();
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
 
-  useEffect(() => {
-    if (!isOpen) return;
-    /** Closes the drawer when the user presses Escape. */
-    function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  /** Resets drawer fields to create another link. */
+  /** Resets drawer fields when closed or when creating another link. */
   function resetForm(): void {
     setOriginalUrl("");
     setAlias("");
@@ -53,6 +47,53 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
     setErrorMessage(null);
     setCreatedUrl(null);
   }
+
+  useEffect(() => {
+    if (!isOpen) {
+      resetForm();
+      if (previousFocusRef.current && document.contains(previousFocusRef.current)) {
+        previousFocusRef.current.focus();
+      }
+      previousFocusRef.current = null;
+      return;
+    }
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    /** Traps Tab inside the drawer and closes on Escape. */
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   /** Submits the new link payload to POST /api/v1/urls. */
   async function handleSubmit(event: FormEvent): Promise<void> {
@@ -71,7 +112,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
       if (error instanceof ApiClientError) {
         setErrorMessage(error.message);
       } else {
-        setErrorMessage("Could not create short link. Try again.");
+        setErrorMessage("Could not create short link. Verify the URL starts with http:// or https://.");
       }
     }
   }
@@ -85,19 +126,19 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
       }}
     >
       <aside
+        ref={panelRef}
         className="drawer-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-link-title"
       >
         <div className="drawer-header">
-          <h2 id="create-link-title" className="panel-title" style={{ fontSize: 19 }}>
+          <h2 id="create-link-title" className="panel-title" style={{ fontSize: 18 }}>
             {createdUrl ? "Link ready" : "Create short link"}
           </h2>
           <button
             type="button"
-            className="btn-secondary"
-            style={{ minHeight: 34, padding: "4px 10px" }}
+            className="btn-secondary drawer-close-btn"
             onClick={onClose}
             aria-label="Close drawer"
           >
@@ -107,7 +148,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
 
         {createdUrl ? (
           <div style={{ display: "grid", gap: 16 }}>
-            <div className="alert-banner is-success">
+            <div className="alert-banner is-success" role="status">
               <div style={{ display: "grid", gap: 8, width: "100%" }}>
                 <strong>Short URL created and ready to share</strong>
                 <div
@@ -139,7 +180,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
               <button type="button" className="btn-secondary" onClick={resetForm}>
                 Create another
               </button>
-              <button type="button" className="ts-button" onClick={onClose}>
+              <button type="button" className="btn-primary" onClick={onClose}>
                 Done
               </button>
             </div>
@@ -152,7 +193,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
             style={{ display: "grid", gap: 16 }}
           >
             {errorMessage && (
-              <div className="alert-banner is-error" role="alert">
+              <div id="drawer-create-error" className="alert-banner is-error" role="alert">
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -167,6 +208,8 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
                 type="url"
                 required
                 autoFocus
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={errorMessage ? "drawer-create-error" : undefined}
                 placeholder="https://example.com/docs/launch"
                 value={originalUrl}
                 onChange={(e) => setOriginalUrl(e.target.value)}
@@ -205,7 +248,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
                 onChange={(e) => setExpiresLocal(e.target.value)}
               />
               <span className="field-hint">
-                Expired links stop redirecting and return HTTP 410 Gone.
+                Entered in {localZone} and stored as UTC. Expired links return HTTP 410 Gone.
               </span>
             </div>
 
@@ -213,7 +256,7 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
               <button type="button" className="btn-secondary" onClick={onClose}>
                 Cancel
               </button>
-              <button type="submit" className="ts-button" disabled={createMutation.isPending}>
+              <button type="submit" className="btn-primary" disabled={createMutation.isPending}>
                 {createMutation.isPending ? "Creating..." : "Create short link"}
               </button>
             </div>

@@ -1,26 +1,26 @@
 /**
- * Interactive `diagram-design` plate powered by GSAP (`useGSAP`, `gsap.timeline`,
- * `ScrollTrigger`, and `gsap.matchMedia` for `prefers-reduced-motion`).
+ * Interactive architecture schematic player powered by GSAP (`useGSAP`, `gsap.timeline`,
+ * and `gsap.matchMedia` for `prefers-reduced-motion`).
+ * Diagrams render immediately at full opacity with zero scroll-triggered entrance hides.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import type { DiagramSpec } from "./docs-data.js";
 import { SchematicSvg } from "./diagrams/Schematics.js";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP);
 
-/** Props accepted by DiagramPlayer. */
 interface DiagramPlayerProps {
   readonly spec: DiagramSpec;
 }
 
-/** Renders an interactive editorial SVG schematic with GSAP step choreography. */
+/** Renders an interactive SVG schematic with GSAP timeline playback and keyboard navigation. */
 export function DiagramPlayer({ spec }: DiagramPlayerProps) {
   const plateRef = useRef<HTMLDivElement | null>(null);
+  const svgFrameRef = useRef<HTMLDivElement | null>(null);
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -29,60 +29,40 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
   const steps = scenario.steps;
   const activeStep = steps[stepIndex] ?? steps[0]!;
 
+  const prevPacketRef = useRef(activeStep.packetPos);
+  const lastScenarioKeyRef = useRef(`${spec.id}:${scenario.id}`);
+
   useEffect(() => {
+    setScenarioIndex(0);
     setStepIndex(0);
     setIsPlaying(false);
   }, [spec.id]);
 
+  // Advances playback cleanly without nesting state setters inside another updater.
   useEffect(() => {
     if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      setStepIndex((prev) => {
-        if (prev >= steps.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+    if (stepIndex >= steps.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
     }, 1850);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, steps.length]);
 
-  // Scroll-triggered subtle architectural settle (never hides nodes at opacity: 0).
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const nodes = gsap.utils.toArray<SVGElement>("[data-node-id]");
-        const edges = gsap.utils.toArray<SVGElement>("[data-edge-id]");
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, stepIndex, steps.length]);
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: plateRef.current,
-            start: "top 98%",
-            once: true,
-          },
-          defaults: { duration: 0.35, ease: "power2.out" },
-        });
+  // Keeps the active signal packet centered inside horizontally scrollable mobile frames.
+  useEffect(() => {
+    const frame = svgFrameRef.current;
+    if (!frame || frame.scrollWidth <= frame.clientWidth) return;
+    const ratio = activeStep.packetPos.x / 760;
+    const targetLeft = Math.max(0, ratio * frame.scrollWidth - frame.clientWidth / 2);
+    frame.scrollTo({ left: targetLeft, behavior: "smooth" });
+  }, [activeStep.packetPos.x, spec.id, scenario.id]);
 
-        tl.fromTo(
-          nodes,
-          { y: 6, opacity: 0.78 },
-          { y: 0, opacity: 1, stagger: 0.04, clearProps: "transform,opacity" },
-        ).fromTo(
-          edges,
-          { opacity: 0.45 },
-          { opacity: 1, stagger: 0.03, clearProps: "opacity" },
-          "<0.08",
-        );
-      });
-
-      return () => mm.revert();
-    },
-    { scope: plateRef, dependencies: [spec.id] },
-  );
-
-  // Step-transition GSAP timeline animating the signal packet and active nodes.
+  // Animates signal packet translation (x/y transform) and highlights active nodes cleanly.
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -94,34 +74,54 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
         (context) => {
           const reduceMotion = context.conditions?.["reduceMotion"] ?? false;
           const packet = plateRef.current?.querySelector<SVGGElement>("[data-packet='true']");
-          const duration = reduceMotion ? 0 : 0.48;
-
-          const stepTl = gsap.timeline({
-            defaults: { ease: "power3.out" },
-          });
+          const scenarioKey = `${spec.id}:${scenario.id}`;
+          const scenarioChanged = lastScenarioKeyRef.current !== scenarioKey;
 
           if (packet) {
-            stepTl.to(packet, {
-              attr: {
-                transform: `translate(${activeStep.packetPos.x}, ${activeStep.packetPos.y})`,
-              },
-              duration,
-            });
-          }
+            if (scenarioChanged || reduceMotion) {
+              gsap.set(packet, { x: activeStep.packetPos.x, y: activeStep.packetPos.y });
+              lastScenarioKeyRef.current = scenarioKey;
+              prevPacketRef.current = activeStep.packetPos;
+            } else {
+              const fromPos = prevPacketRef.current;
+              const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-          activeStep.activeNodes.forEach((nodeId) => {
-            const nodeEl = plateRef.current?.querySelector<SVGGElement>(
-              `[data-node-id='${nodeId}']`,
-            );
-            if (nodeEl && !reduceMotion) {
-              stepTl.fromTo(
-                nodeEl,
-                { scale: 0.985, transformOrigin: "center center" },
-                { scale: 1, duration: 0.34, ease: "back.out(1.6)", clearProps: "transform" },
+              tl.fromTo(
+                packet,
+                { x: fromPos.x, y: fromPos.y },
+                { x: activeStep.packetPos.x, y: activeStep.packetPos.y, duration: 0.48 },
                 0,
               );
+
+              activeStep.activeNodes.forEach((nodeId) => {
+                const nodeEl = plateRef.current?.querySelector<SVGGElement>(
+                  `[data-node-id='${nodeId}']`,
+                );
+                if (nodeEl) {
+                  tl.fromTo(
+                    nodeEl,
+                    { scale: 0.985, transformOrigin: "center center" },
+                    { scale: 1, duration: 0.34, ease: "back.out(1.6)", clearProps: "transform" },
+                    0,
+                  );
+                }
+              });
+
+              activeStep.activeEdges.forEach((edgeId) => {
+                const edgeEl = plateRef.current?.querySelector<SVGPathElement>(
+                  `[data-edge-id='${edgeId}']`,
+                );
+                if (edgeEl) {
+                  tl.fromTo(edgeEl, { opacity: 0.65 }, { opacity: 1, duration: 0.28 }, 0.04);
+                }
+              });
+
+              prevPacketRef.current = activeStep.packetPos;
             }
-          });
+          } else {
+            lastScenarioKeyRef.current = scenarioKey;
+            prevPacketRef.current = activeStep.packetPos;
+          }
         },
       );
 
@@ -143,6 +143,28 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
     setIsPlaying(true);
   }
 
+  /** Jumps to the first scenario step involving a clicked SVG architecture node. */
+  function handleSelectNode(nodeId: string): void {
+    const matchIndex = steps.findIndex((step) => step.activeNodes.includes(nodeId));
+    if (matchIndex >= 0) {
+      setIsPlaying(false);
+      setStepIndex(matchIndex);
+    }
+  }
+
+  /** Supports Left/Right step scrubbing from the control toolbar. */
+  function handleToolbarKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setIsPlaying(false);
+      setStepIndex((i) => Math.min(steps.length - 1, i + 1));
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setIsPlaying(false);
+      setStepIndex((i) => Math.max(0, i - 1));
+    }
+  }
+
   return (
     <div ref={plateRef} className="diagram-plate">
       <div className="diagram-plate-header">
@@ -155,7 +177,7 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
           </p>
         </div>
 
-        <span className="kbd-hint">
+        <span className="kbd-hint tabular">
           Step {stepIndex + 1} / {steps.length}
         </span>
       </div>
@@ -180,14 +202,27 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
             {scenario.summary}
           </p>
 
-          <SchematicSvg specId={spec.id} activeStep={activeStep} />
+          <div
+            ref={svgFrameRef}
+            className="diagram-svg-frame"
+            role="region"
+            aria-label={`${spec.title} diagram canvas`}
+          >
+            <SchematicSvg
+              specId={spec.id}
+              activeStep={activeStep}
+              onSelectNode={handleSelectNode}
+            />
+          </div>
 
-          <div className="diagram-controls">
+          <p className="diagram-mobile-hint">Swipe horizontally to inspect nodes or tap any block.</p>
+
+          <div className="diagram-controls" onKeyDown={handleToolbarKeyDown}>
             <div className="toolbar-group">
               <button
                 type="button"
                 className="ts-button"
-                style={{ minHeight: 34, padding: "5px 12px" }}
+                style={{ minHeight: 36, padding: "6px 14px" }}
                 onClick={() => {
                   if (stepIndex >= steps.length - 1 && !isPlaying) {
                     setStepIndex(0);
@@ -242,8 +277,8 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
               </button>
             </div>
 
-            <span className="panel-meta mono" style={{ fontSize: 11.5 }}>
-              GSAP Timeline · diagram-design SVG
+            <span className="panel-meta mono" style={{ fontSize: 12 }}>
+              Click any node or use ← / → keys
             </span>
           </div>
         </div>
@@ -258,7 +293,7 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
           >
             <span
               className="mono"
-              style={{ fontSize: 11, color: "var(--accent)", fontWeight: 700 }}
+              style={{ fontSize: 12, color: "var(--accent)", fontWeight: 700 }}
             >
               ACTIVE STEP · 0{stepIndex + 1}
             </span>
@@ -268,26 +303,27 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
             </p>
           </div>
 
-          <div className="step-list" role="list" aria-label="Scenario steps">
+          <ol className="step-list" aria-label="Scenario steps">
             {steps.map((step, idx) => (
-              <button
-                key={step.id}
-                type="button"
-                className="step-row-btn"
-                aria-current={idx === stepIndex ? "step" : undefined}
-                onClick={() => {
-                  setIsPlaying(false);
-                  setStepIndex(idx);
-                }}
-              >
-                <span className="step-index">0{idx + 1}</span>
-                <span>
-                  <span className="step-title">{step.title}</span>
-                  <span className="step-detail">{step.detail}</span>
-                </span>
-              </button>
+              <li key={step.id}>
+                <button
+                  type="button"
+                  className="step-row-btn"
+                  aria-current={idx === stepIndex ? "step" : undefined}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setStepIndex(idx);
+                  }}
+                >
+                  <span className="step-index">0{idx + 1}</span>
+                  <span>
+                    <span className="step-title">{step.title}</span>
+                    <span className="step-detail">{step.detail}</span>
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
     </div>

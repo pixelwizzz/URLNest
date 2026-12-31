@@ -10,6 +10,7 @@ import { AuthShell } from "../components/AuthShell.js";
 import { useAuthSession, useLoginMutation, useSetupStatus } from "../hooks/use-auth.js";
 import { ApiClientError } from "../services/api-client.js";
 
+/** Optional router state passed to the login screen after setup or password update. */
 interface LoginLocationState {
   setupComplete?: boolean;
   passwordChanged?: boolean;
@@ -112,7 +113,9 @@ export function LoginPage() {
 
           {passwordChangedBanner && (
             <div className="alert-banner is-success" role="status">
-              <span>Password updated and active sessions revoked. Sign in with your new password.</span>
+              <span>
+                Password updated and active sessions revoked. Sign in with your new password.
+              </span>
             </div>
           )}
 
@@ -187,7 +190,8 @@ export function LoginPage() {
 
           <p className="field-hint" style={{ margin: 0 }}>
             Locked out on a self-hosted deployment? Update the administrator password hash in
-            PostgreSQL or restart setup on a fresh database with <code className="mono">SETUP_TOKEN</code>.
+            PostgreSQL or restart setup on a fresh database with{" "}
+            <code className="mono">SETUP_TOKEN</code>.
           </p>
         </>
       )}

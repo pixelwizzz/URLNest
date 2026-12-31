@@ -2,7 +2,15 @@
  * Light and dark theme context synchronized with `document.documentElement.dataset.theme`.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 /** Supported visual color themes. */
 export type ThemeMode = "light" | "dark";

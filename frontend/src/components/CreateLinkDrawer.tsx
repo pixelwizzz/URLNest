@@ -112,7 +112,9 @@ export function CreateLinkDrawer({ isOpen, onClose }: CreateLinkDrawerProps) {
       if (error instanceof ApiClientError) {
         setErrorMessage(error.message);
       } else {
-        setErrorMessage("Could not create short link. Verify the URL starts with http:// or https://.");
+        setErrorMessage(
+          "Could not create short link. Verify the URL starts with http:// or https://.",
+        );
       }
     }
   }

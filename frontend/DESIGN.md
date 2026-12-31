@@ -12,92 +12,92 @@
 
 ### Light Theme — True Alabaster & Charcoal Rail (`[data-theme="light"]`)
 
-| Token | Value | Contrast / Role |
-|---|---|---|
-| `--bg` | `#FAFAFA` | True-neutral alabaster page ground |
-| `--bg-elevated` | `#F3F4F4` | Subtle raised band, preview strip |
-| `--surface` | `#FFFFFF` | Primary panels, ledger tables, forms |
-| `--surface-subtle` | `#EFEFEF` | Table header rows, inactive segment track |
-| `--surface-hover` | `#E8EAEA` | Hover row / interactive fill |
-| `--surface-sunken` | `#E3E5E5` | Skeleton base, recessed wells |
-| `--rail-bg` | `#161819` | True-graphite left navigation rail |
-| `--rail-surface` | `#212426` | Rail hover / engine footer well |
-| `--rail-border` | `#2C3033` | Hairline divider inside rail |
-| `--rail-text` | `#F4F5F5` | Rail primary ink (`16.3:1` on `--rail-bg`) |
-| `--rail-muted` | `#A4A8AC` | Rail secondary ink (`7.3:1` on `--rail-bg`) |
-| `--rail-active-bg` | `#0E5A52` | Active nav item fill (`#FFFFFF` ink = `8.07:1`) |
-| `--text` | `#161819` | Primary text (`16.7:1` on `--surface`, `16.0:1` on `--bg`) |
-| `--text-secondary` | `#35393C` | Secondary labels, breakdown bars (`10.9:1` on `--surface`) |
-| `--text-muted` | `#4F5357` | Muted metadata, captions, placeholders (`7.5:1` on `--bg`) |
-| `--border` | `#DFDFE2` | 1px structural hairlines |
-| `--border-strong` | `#B8BCC0` | Input borders, table rules |
-| `--accent` | `#0E5A52` | Mineral Pine — primary focus, links, active markers (`8.07:1` on `--surface`) |
-| `--accent-fill` | `#0E5A52` | Solid primary button fill (`#FFFFFF` `--accent-ink` = `8.07:1`) |
-| `--accent-hover` | `#0A4640` | Primary button hover (`#FFFFFF` = `10.4:1`) |
-| `--accent-soft` | `#E3ECEA` | Subtle pine wash (`--accent` text = `6.9:1`) |
-| `--accent-ink` | `#FFFFFF` | Text on `--accent-fill` |
-| `--success` | `#1A6B3C` | Active 302, Redis hit, healthy probe (`6.6:1` on `--surface`) |
-| `--success-soft` | `#E7F4EC` | Emerald soft tint |
-| `--warning` | `#8F5204` | Cache miss, expiring soon, degraded (`6.2:1` on `--surface`) |
-| `--warning-soft` | `#FBF2E4` | Amber soft tint |
-| `--danger` | `#A82424` | 410 Gone, error, destructive (`6.5:1` on `--surface`) |
-| `--danger-soft` | `#FCEBEB` | Scarlet soft tint |
-| `--shadow-float` | `0 20px 44px -12px rgb(17 18 19 / 0.22), 0 2px 8px rgb(17 18 19 / 0.08)` | Floating dialogs/drawers only |
-| `--backdrop` | `rgb(17 18 19 / 0.56)` | Modal/drawer scrim |
+| Token              | Value                                                                    | Contrast / Role                                                               |
+| ------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `--bg`             | `#FAFAFA`                                                                | True-neutral alabaster page ground                                            |
+| `--bg-elevated`    | `#F3F4F4`                                                                | Subtle raised band, preview strip                                             |
+| `--surface`        | `#FFFFFF`                                                                | Primary panels, ledger tables, forms                                          |
+| `--surface-subtle` | `#EFEFEF`                                                                | Table header rows, inactive segment track                                     |
+| `--surface-hover`  | `#E8EAEA`                                                                | Hover row / interactive fill                                                  |
+| `--surface-sunken` | `#E3E5E5`                                                                | Skeleton base, recessed wells                                                 |
+| `--rail-bg`        | `#161819`                                                                | True-graphite left navigation rail                                            |
+| `--rail-surface`   | `#212426`                                                                | Rail hover / engine footer well                                               |
+| `--rail-border`    | `#2C3033`                                                                | Hairline divider inside rail                                                  |
+| `--rail-text`      | `#F4F5F5`                                                                | Rail primary ink (`16.3:1` on `--rail-bg`)                                    |
+| `--rail-muted`     | `#A4A8AC`                                                                | Rail secondary ink (`7.3:1` on `--rail-bg`)                                   |
+| `--rail-active-bg` | `#0E5A52`                                                                | Active nav item fill (`#FFFFFF` ink = `8.07:1`)                               |
+| `--text`           | `#161819`                                                                | Primary text (`16.7:1` on `--surface`, `16.0:1` on `--bg`)                    |
+| `--text-secondary` | `#35393C`                                                                | Secondary labels, breakdown bars (`10.9:1` on `--surface`)                    |
+| `--text-muted`     | `#4F5357`                                                                | Muted metadata, captions, placeholders (`7.5:1` on `--bg`)                    |
+| `--border`         | `#DFDFE2`                                                                | 1px structural hairlines                                                      |
+| `--border-strong`  | `#B8BCC0`                                                                | Input borders, table rules                                                    |
+| `--accent`         | `#0E5A52`                                                                | Mineral Pine — primary focus, links, active markers (`8.07:1` on `--surface`) |
+| `--accent-fill`    | `#0E5A52`                                                                | Solid primary button fill (`#FFFFFF` `--accent-ink` = `8.07:1`)               |
+| `--accent-hover`   | `#0A4640`                                                                | Primary button hover (`#FFFFFF` = `10.4:1`)                                   |
+| `--accent-soft`    | `#E3ECEA`                                                                | Subtle pine wash (`--accent` text = `6.9:1`)                                  |
+| `--accent-ink`     | `#FFFFFF`                                                                | Text on `--accent-fill`                                                       |
+| `--success`        | `#1A6B3C`                                                                | Active 302, Redis hit, healthy probe (`6.6:1` on `--surface`)                 |
+| `--success-soft`   | `#E7F4EC`                                                                | Emerald soft tint                                                             |
+| `--warning`        | `#8F5204`                                                                | Cache miss, expiring soon, degraded (`6.2:1` on `--surface`)                  |
+| `--warning-soft`   | `#FBF2E4`                                                                | Amber soft tint                                                               |
+| `--danger`         | `#A82424`                                                                | 410 Gone, error, destructive (`6.5:1` on `--surface`)                         |
+| `--danger-soft`    | `#FCEBEB`                                                                | Scarlet soft tint                                                             |
+| `--shadow-float`   | `0 20px 44px -12px rgb(17 18 19 / 0.22), 0 2px 8px rgb(17 18 19 / 0.08)` | Floating dialogs/drawers only                                                 |
+| `--backdrop`       | `rgb(17 18 19 / 0.56)`                                                   | Modal/drawer scrim                                                            |
 
 ### Dark Theme — True Carbon Graphite (`[data-theme="dark"]`)
 
-| Token | Value | Contrast / Role |
-|---|---|---|
-| `--bg` | `#111213` | True carbon near-black ground (zero navy/blue tint) |
-| `--bg-elevated` | `#161819` | Subtle raised band, preview strip |
-| `--surface` | `#1B1D1F` | Primary panels, ledger tables, forms (`1.3:1+` step off `--bg`) |
-| `--surface-subtle` | `#232628` | Table header rows, segment track |
-| `--surface-hover` | `#2A2E31` | Hover row / interactive fill |
-| `--surface-sunken` | `#0C0D0E` | Skeleton base, recessed wells |
-| `--rail-bg` | `#0B0C0D` | Deeper carbon anchor rail |
-| `--rail-surface` | `#181A1C` | Rail hover / footer well |
-| `--rail-border` | `#26292C` | Rail hairline divider |
-| `--rail-text` | `#F0F1F2` | Rail primary ink |
-| `--rail-muted` | `#9DA2A6` | Rail secondary ink (`7.8:1`) |
-| `--rail-active-bg` | `#266C63` | Active nav fill (`#FFFFFF` ink = `6.16:1`) |
-| `--text` | `#F0F1F2` | Primary text (`16.7:1` on `--bg`, `15.1:1` on `--surface`) |
-| `--text-secondary` | `#C6C9CC` | Secondary labels, breakdown bars (`10.8:1` on `--surface`) |
-| `--text-muted` | `#9DA2A6` | Muted metadata, captions, placeholders (`7.1:1` on `--surface`) |
-| `--border` | `#2B2E32` | 1px structural hairlines |
-| `--border-strong` | `#42474C` | Input borders, rules |
-| `--accent` | `#4EC2B4` | Calm Mineral Sage text/links/focus (`8.0:1` on `--surface`, non-neon) |
-| `--accent-fill` | `#266C63` | Solid Mineral Pine button fill (`#FFFFFF` `--accent-ink` = `6.16:1`) |
-| `--accent-hover` | `#2D7D73` | Primary button hover (`#FFFFFF` = `4.95:1`) |
-| `--accent-soft` | `#192927` | Subtle pine tint (`--accent` text = `6.5:1`) |
-| `--accent-ink` | `#FFFFFF` | Text on `--accent-fill` |
-| `--success` | `#56C27D` | Active 302, healthy (`8.3:1` on `--surface`) |
-| `--success-soft` | `#15281D` | Green dark tint |
-| `--warning` | `#E0A545` | Cache miss, expiring (`8.1:1` on `--surface`) |
-| `--warning-soft` | `#2B2112` | Amber dark tint |
-| `--danger` | `#E87B7B` | 410 Gone, error (`6.6:1` on `--surface`) |
-| `--danger-soft` | `#2E1718` | Red dark tint |
-| `--shadow-float` | `0 24px 52px -12px rgb(0 0 0 / 0.72), 0 4px 12px rgb(0 0 0 / 0.45)` | Floating dialogs/drawers only |
-| `--backdrop` | `rgb(5 6 7 / 0.74)` | Modal/drawer scrim |
+| Token              | Value                                                               | Contrast / Role                                                       |
+| ------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `--bg`             | `#111213`                                                           | True carbon near-black ground (zero navy/blue tint)                   |
+| `--bg-elevated`    | `#161819`                                                           | Subtle raised band, preview strip                                     |
+| `--surface`        | `#1B1D1F`                                                           | Primary panels, ledger tables, forms (`1.3:1+` step off `--bg`)       |
+| `--surface-subtle` | `#232628`                                                           | Table header rows, segment track                                      |
+| `--surface-hover`  | `#2A2E31`                                                           | Hover row / interactive fill                                          |
+| `--surface-sunken` | `#0C0D0E`                                                           | Skeleton base, recessed wells                                         |
+| `--rail-bg`        | `#0B0C0D`                                                           | Deeper carbon anchor rail                                             |
+| `--rail-surface`   | `#181A1C`                                                           | Rail hover / footer well                                              |
+| `--rail-border`    | `#26292C`                                                           | Rail hairline divider                                                 |
+| `--rail-text`      | `#F0F1F2`                                                           | Rail primary ink                                                      |
+| `--rail-muted`     | `#9DA2A6`                                                           | Rail secondary ink (`7.8:1`)                                          |
+| `--rail-active-bg` | `#266C63`                                                           | Active nav fill (`#FFFFFF` ink = `6.16:1`)                            |
+| `--text`           | `#F0F1F2`                                                           | Primary text (`16.7:1` on `--bg`, `15.1:1` on `--surface`)            |
+| `--text-secondary` | `#C6C9CC`                                                           | Secondary labels, breakdown bars (`10.8:1` on `--surface`)            |
+| `--text-muted`     | `#9DA2A6`                                                           | Muted metadata, captions, placeholders (`7.1:1` on `--surface`)       |
+| `--border`         | `#2B2E32`                                                           | 1px structural hairlines                                              |
+| `--border-strong`  | `#42474C`                                                           | Input borders, rules                                                  |
+| `--accent`         | `#4EC2B4`                                                           | Calm Mineral Sage text/links/focus (`8.0:1` on `--surface`, non-neon) |
+| `--accent-fill`    | `#266C63`                                                           | Solid Mineral Pine button fill (`#FFFFFF` `--accent-ink` = `6.16:1`)  |
+| `--accent-hover`   | `#2D7D73`                                                           | Primary button hover (`#FFFFFF` = `4.95:1`)                           |
+| `--accent-soft`    | `#192927`                                                           | Subtle pine tint (`--accent` text = `6.5:1`)                          |
+| `--accent-ink`     | `#FFFFFF`                                                           | Text on `--accent-fill`                                               |
+| `--success`        | `#56C27D`                                                           | Active 302, healthy (`8.3:1` on `--surface`)                          |
+| `--success-soft`   | `#15281D`                                                           | Green dark tint                                                       |
+| `--warning`        | `#E0A545`                                                           | Cache miss, expiring (`8.1:1` on `--surface`)                         |
+| `--warning-soft`   | `#2B2112`                                                           | Amber dark tint                                                       |
+| `--danger`         | `#E87B7B`                                                           | 410 Gone, error (`6.6:1` on `--surface`)                              |
+| `--danger-soft`    | `#2E1718`                                                           | Red dark tint                                                         |
+| `--shadow-float`   | `0 24px 52px -12px rgb(0 0 0 / 0.72), 0 4px 12px rgb(0 0 0 / 0.45)` | Floating dialogs/drawers only                                         |
+| `--backdrop`       | `rgb(5 6 7 / 0.74)`                                                 | Modal/drawer scrim                                                    |
 
 ### Diagram Semantic Tokens (`--dd-*`, used in `RouteTrace` and `/docs` SVG schematics)
 
-| Token | Light | Dark |
-|---|---|---|
-| `--dd-paper` | `#FFFFFF` | `#16181A` |
-| `--dd-paper-2` | `#EFEFEF` | `#202326` |
-| `--dd-ink` | `#161819` | `#F0F1F2` |
-| `--dd-muted` | `#4F5357` | `#9DA2A6` |
-| `--dd-rule` | `#D2D5D8` | `#2E3237` |
-| `--dd-rule-solid` | `#9AA0A6` | `#4C5258` |
-| `--dd-accent` | `var(--accent)` | `var(--accent)` |
-| `--dd-accent-tint` | `var(--accent-soft)` | `var(--accent-soft)` |
-| `--dd-success` | `var(--success)` | `var(--success)` |
+| Token               | Light                 | Dark                  |
+| ------------------- | --------------------- | --------------------- |
+| `--dd-paper`        | `#FFFFFF`             | `#16181A`             |
+| `--dd-paper-2`      | `#EFEFEF`             | `#202326`             |
+| `--dd-ink`          | `#161819`             | `#F0F1F2`             |
+| `--dd-muted`        | `#4F5357`             | `#9DA2A6`             |
+| `--dd-rule`         | `#D2D5D8`             | `#2E3237`             |
+| `--dd-rule-solid`   | `#9AA0A6`             | `#4C5258`             |
+| `--dd-accent`       | `var(--accent)`       | `var(--accent)`       |
+| `--dd-accent-tint`  | `var(--accent-soft)`  | `var(--accent-soft)`  |
+| `--dd-success`      | `var(--success)`      | `var(--success)`      |
 | `--dd-success-tint` | `var(--success-soft)` | `var(--success-soft)` |
-| `--dd-warning` | `var(--warning)` | `var(--warning)` |
+| `--dd-warning`      | `var(--warning)`      | `var(--warning)`      |
 | `--dd-warning-tint` | `var(--warning-soft)` | `var(--warning-soft)` |
-| `--dd-danger` | `var(--danger)` | `var(--danger)` |
-| `--dd-danger-tint` | `var(--danger-soft)` | `var(--danger-soft)` |
+| `--dd-danger`       | `var(--danger)`       | `var(--danger)`       |
+| `--dd-danger-tint`  | `var(--danger-soft)`  | `var(--danger-soft)`  |
 
 ---
 

@@ -398,6 +398,7 @@ export function DocsPage() {
     articleTopRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [activeSection.id]);
 
+  /** Navigates to a documentation section and closes the mobile drawer. */
   function selectSection(id: string): void {
     setMobileNavOpen(false);
     void navigate(`/docs/${id}`);

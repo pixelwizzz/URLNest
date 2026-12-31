@@ -1288,9 +1288,13 @@
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
 .input-reveal-wrap .input-control {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding-right: 42px;
 }
 
@@ -1799,7 +1803,6 @@
 
 .diagram-svg {
   width: 100%;
-  min-width: 640px;
   height: auto;
   display: block;
 }
@@ -1825,6 +1828,10 @@
 }
 
 @media (max-width: 680px) {
+  .diagram-svg {
+    min-width: 620px;
+  }
+
   .diagram-mobile-hint {
     display: block;
   }

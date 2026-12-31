@@ -102,7 +102,11 @@ export function SettingsPage() {
           </div>
 
           <div className="segmented" role="group" aria-label="Color theme">
-            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
+            <button
+              type="button"
+              aria-pressed={theme === "light"}
+              onClick={() => setTheme("light")}
+            >
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Sun size={14} aria-hidden="true" />
                 Light
@@ -133,8 +137,13 @@ export function SettingsPage() {
             </Link>
           </div>
 
-          <ul className="panel-meta" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
-            <li>Configure raw click event pruning and visitor hash retention windows (1–3650 days).</li>
+          <ul
+            className="panel-meta"
+            style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}
+          >
+            <li>
+              Configure raw click event pruning and visitor hash retention windows (1–3650 days).
+            </li>
             <li>Rotate the Argon2id administrator password and revoke all active sessions.</li>
           </ul>
         </section>
@@ -225,7 +234,9 @@ export function SettingsPage() {
                 <button
                   type="submit"
                   className="ts-button"
-                  disabled={settingsQuery.isLoading || settingsQuery.isError || updateSettings.isPending}
+                  disabled={
+                    settingsQuery.isLoading || settingsQuery.isError || updateSettings.isPending
+                  }
                 >
                   {updateSettings.isPending ? "Saving..." : "Save retention policy"}
                 </button>
@@ -272,7 +283,9 @@ export function SettingsPage() {
                   <button
                     type="button"
                     className="input-reveal-btn"
-                    aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                    aria-label={
+                      showCurrentPassword ? "Hide current password" : "Show current password"
+                    }
                     aria-pressed={showCurrentPassword}
                     onClick={() => setShowCurrentPassword((prev) => !prev)}
                   >

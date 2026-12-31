@@ -16,6 +16,7 @@ interface CommandMenuProps {
   readonly onOpenCreate: () => void;
 }
 
+/** Normalized command palette row metadata. */
 interface PaletteEntry {
   readonly id: string;
   readonly label: string;
@@ -155,6 +156,7 @@ export function CommandMenu({ isOpen, onClose, onOpenCreate }: CommandMenuProps)
     }
   }
 
+  /** Resolves the leading icon for a command palette entry. */
   function renderIcon(id: string) {
     if (id === "cmd-create") return <Plus size={15} aria-hidden="true" />;
     if (id === "cmd-dashboard") return <ArrowUpRight size={15} aria-hidden="true" />;
@@ -206,7 +208,12 @@ export function CommandMenu({ isOpen, onClose, onOpenCreate }: CommandMenuProps)
         <span className="kbd-hint">Esc</span>
       </div>
 
-      <div id="command-results-list" className="command-results" role="listbox" aria-label="Results">
+      <div
+        id="command-results-list"
+        className="command-results"
+        role="listbox"
+        aria-label="Results"
+      >
         {entries.length === 0 ? (
           <div className="command-empty">No matching links or commands for “{trimmedQuery}”.</div>
         ) : (

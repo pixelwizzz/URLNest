@@ -2,6 +2,7 @@
  * Shared URLNest geometric transit-node emblem used in the navigation rail and auth headers.
  */
 
+/** Props accepted by BrandMark. */
 interface BrandMarkProps {
   readonly size?: number;
 }

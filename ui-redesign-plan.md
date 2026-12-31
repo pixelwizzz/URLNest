@@ -1,9 +1,11 @@
 # URLNest UI Redesign Plan
 
 ## Overview
+
 Replace URLNest's generic, AI-looking UI across all application (`app`) and documentation (`docs`) routes while preserving all existing behavior, routes, API contracts, form field names, and data flows. Per user decision in Phase 0, URLNest keeps `/` as the operational dashboard (no separate marketing landing page), so **Impeccable** owns all `app` and `docs` UI direction and **GSAP skills** own the interactive documentation diagrams.
 
 ## Project Type & Scope
+
 - **Project Type:** WEB (`frontend/` React 19 + Vite + TypeScript + TanStack Query + React Router + GSAP)
 - **Branch:** `ui-redesign` (one commit per phase)
 - **Routes in Scope:**
@@ -15,6 +17,7 @@ Replace URLNest's generic, AI-looking UI across all application (`app`) and docu
   - Taste Skill's finish gate remains disarmed; Impeccable's `.agents/hooks.json` remains active.
 
 ## Precedence & Ownership
+
 1. Explicit user instructions and `UI_REDESIGN.md` phase gates (`STOP` after each phase)
 2. Accessibility and working behavior (WCAG AA contrast, keyboard operability, 44px touch targets, no horizontal scroll at 390px, `prefers-reduced-motion`)
 3. `PRODUCT.md` (captured in Phase 2 via Impeccable)
@@ -22,6 +25,7 @@ Replace URLNest's generic, AI-looking UI across all application (`app`) and docu
 5. Phase owners: AG Kit (planning/order/verification) | Impeccable (context, critique, audit, `DESIGN.md`, `app`/`docs` UI) | GSAP skills (interactive `docs` diagrams only)
 
 ## Affected Files (Reference Map)
+
 - `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/App.tsx`
 - `frontend/src/styles/tokens.css`, `frontend/src/styles/app.css`, `frontend/src/styles/public-sans.css`
 - `frontend/src/components/` (`AppShell.tsx`, `BreakdownPanel.tsx`, `CommandMenu.tsx`, `CopyButton.tsx`, `CreateLinkDrawer.tsx`, `RouteTrace.tsx`, `StatusBadge.tsx`, `TimeseriesChart.tsx`)
@@ -34,12 +38,14 @@ Replace URLNest's generic, AI-looking UI across all application (`app`) and docu
 ## Task Breakdown
 
 ### Phase 1: Plan (Current — AG Kit)
+
 - **Task 1.1:** Create branch `ui-redesign` and author `ui-redesign-plan.md` without choosing colors, fonts, layout, or animation style.
   - **Agent / Skill:** `project-planner` (`plan-writing`, `architecture`)
   - **INPUT → OUTPUT → VERIFY:** `UI_REDESIGN.md` + Phase 0 inventory → `ui-redesign-plan.md` committed on `ui-redesign` → Verify `git branch` is `ui-redesign` and zero app code files modified.
 - **GATE:** **STOP** for user approval.
 
 ### Phase 2: Context & Diagnosis (Impeccable — No Redesign Edits)
+
 - **Task 2.1:** Capture `PRODUCT.md` via Impeccable `init` using `context/project-overview.md` and `context/ui-context.md` as product truth (do NOT run `document` yet).
   - **Agent / Skill:** `impeccable` (`reference/init.md`)
   - **INPUT → OUTPUT → VERIFY:** Existing project docs & routes → `PRODUCT.md` created → Verify `PRODUCT.md` exists on disk.
@@ -49,6 +55,7 @@ Replace URLNest's generic, AI-looking UI across all application (`app`) and docu
 - **GATE:** Commit Phase 2 artifacts and **STOP** for user approval.
 
 ### Phase 3: Choose a Direction (Impeccable)
+
 - **Task 3.1:** Run Impeccable `shape` for the `app` shell/dashboard and `docs` section, proposing two distinct directions (palette, type pairing, layout idea, product/user fit) without Taste Skill (0 marketing routes).
   - **Agent / Skill:** `impeccable` (`reference/shape.md`, `reference/new-work.md`)
   - **INPUT → OUTPUT → VERIFY:** Phase 2 P0–P3 diagnosis + `PRODUCT.md` → Two complete direction proposals presented (and sample preview on one app route + one docs page if approved/requested per gate) → Verify user selects a direction.
@@ -58,7 +65,9 @@ Replace URLNest's generic, AI-looking UI across all application (`app`) and docu
 - **GATE:** **STOP** for user approval before Phase 4.
 
 ### Phase 4: Rebuild, One Route at a Time (Impeccable)
+
 Run only the Impeccable commands called for by the Phase 2 diagnosis, in strict order (`distill` → `layout` → `typeset` → `colorize` → `clarify` → `bolder` OR `quieter`; never `animate`/`overdrive` on `docs`), using `DESIGN.md` tokens only and preserving all API calls, form field names, and routes:
+
 - **Task 4.1 (First Route — Pilot):** Rebuild shared `AppShell` + `/` (`/app`) `OverviewPage` (light & dark themes, preview & live states).
   - **INPUT → OUTPUT → VERIFY:** `DESIGN.md` + Phase 2 diagnosis → Updated shell & overview components → Verify `pnpm --filter @urlnest/frontend typecheck` + `test` pass and 1440px/390px screenshots checked.
   - **GATE:** **STOP** after the first route for user review before continuing remaining routes.
@@ -71,6 +80,7 @@ Run only the Impeccable commands called for by the Phase 2 diagnosis, in strict 
 - **GATE:** Commit Phase 4 and **STOP** for user approval.
 
 ### Phase 5: Interactive Docs Diagrams (GSAP Skills)
+
 - **Task 5.1:** Read `gsap-core`, `gsap-timeline`, `gsap-plugins`, `gsap-performance`, `gsap-react` (and `gsap-scrolltrigger` only if needed). List each proposed diagram (`redirect`, `pipeline`, `architecture`, `invalidation`) with the exact question it answers for the reader.
   - **GATE:** **STOP** for user approval of the proposed diagram list.
 - **Task 5.2:** Update `DiagramPlayer.tsx`, `diagrams/Schematics.tsx`, and `docs-data.ts` so every diagram works as a clear still image before animation, uses `DESIGN.md` tokens, provides keyboard-accessible prev/next/replay/clickable-node controls with step text, uses `gsap.matchMedia()` for `prefers-reduced-motion`, cleans up via `useGSAP`, animates only `transform`/`opacity`, and avoids CSS transition conflicts.
@@ -78,6 +88,7 @@ Run only the Impeccable commands called for by the Phase 2 diagnosis, in strict 
 - **GATE:** Commit Phase 5 and **STOP** for user approval.
 
 ### Phase 6: Finish & Verify (Impeccable + AG Kit Verification)
+
 - **Task 6.1:** Run Impeccable `harden`, `adapt`, `optimize`, `audit`, `polish` and `detect` (`src/` and all running routes).
   - **INPUT → OUTPUT → VERIFY:** Completed Phase 4 & 5 UI → All P0/P1 findings resolved, detector clean or exceptions explained, "after" screenshots captured at 1440px and 390px (no horizontal scroll).
 - **Task 6.2:** Run project verification (`pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`) and AG Kit `/test` + `/verify` scripts (`checklist.py` / `verify_all.py` as applicable).
@@ -88,6 +99,7 @@ Run only the Impeccable commands called for by the Phase 2 diagnosis, in strict 
 ---
 
 ## Phase X: Final Verification Criteria (Executed in Phase 6)
+
 - [ ] Zero open P0 or P1 findings from Impeccable `audit` / `critique`
 - [ ] `impeccable detect` findings resolved or each exception documented
 - [ ] AI slop checklist (`UI_REDESIGN.md` §9) passes on all routes

@@ -76,7 +76,11 @@ export function SetupPage() {
       }
     >
       {isCheckingSetup ? (
-        <div style={{ display: "grid", gap: 14 }} aria-busy="true" aria-label="Checking setup state">
+        <div
+          style={{ display: "grid", gap: 14 }}
+          aria-busy="true"
+          aria-label="Checking setup state"
+        >
           <div className="skeleton" style={{ height: 32, width: "75%" }} />
           <div className="skeleton" style={{ height: 18, width: "92%" }} />
           <div className="skeleton" style={{ height: 42, width: "100%" }} />

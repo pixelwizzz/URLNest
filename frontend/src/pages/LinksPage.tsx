@@ -5,15 +5,26 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, LogIn, Plus, Search, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ExternalLink,
+  LogIn,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import type { UrlStatus } from "@urlnest/shared";
 import { CopyButton } from "../components/CopyButton.js";
 import { StatusBadge } from "../components/StatusBadge.js";
 import { useAuthSession, useSetupStatus } from "../hooks/use-auth.js";
 import { useUrlsList } from "../hooks/use-urlnest-data.js";
 
+/** Supported sort modes for the links table. */
 type SortKey = "newest" | "oldest" | "mostClicked";
 
+/** Router state forwarded after link deletion. */
 interface LinksLocationState {
   deletedCode?: string;
 }
@@ -28,6 +39,7 @@ function parseSortParam(raw: string | null): SortKey {
   return raw === "oldest" || raw === "mostClicked" ? raw : "newest";
 }
 
+/** Props accepted by LinksPage. */
 interface LinksPageProps {
   readonly onOpenCreate: () => void;
 }
@@ -89,6 +101,7 @@ export function LinksPage({ onOpenCreate }: LinksPageProps) {
     limit: 20,
   });
 
+  /** Updates a filter/sort query parameter and resets pagination. */
   function updateFilterParam(key: "status" | "sort", value: string): void {
     setCursorStack([]);
     setSearchParams(
@@ -105,6 +118,7 @@ export function LinksPage({ onOpenCreate }: LinksPageProps) {
     );
   }
 
+  /** Clears search, status, and sort filters. */
   function resetFilters(): void {
     setSearchInput("");
     setDebouncedSearch("");

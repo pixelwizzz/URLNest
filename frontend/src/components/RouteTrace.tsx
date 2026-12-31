@@ -48,7 +48,13 @@ export function RouteTrace({
       : "success";
 
   const edgeTone = isBlocked ? "danger" : "accent";
-  const redisTone = isBlocked ? (status === "expired" ? "warning" : "danger") : isMiss ? "warning" : "success";
+  const redisTone = isBlocked
+    ? status === "expired"
+      ? "warning"
+      : "danger"
+    : isMiss
+      ? "warning"
+      : "success";
   const dbTone = isBlocked ? "muted" : isMiss ? "accent" : "muted";
   const destTone = isBlocked ? "danger" : "success";
 

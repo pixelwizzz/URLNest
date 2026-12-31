@@ -69,8 +69,7 @@ export function CopyButton({ text, label = "Copy" }: CopyButtonProps) {
     }, 2000);
   }
 
-  const stateClass =
-    status === "copied" ? "is-copied" : status === "error" ? "is-copy-error" : "";
+  const stateClass = status === "copied" ? "is-copied" : status === "error" ? "is-copy-error" : "";
   const visibleText = status === "copied" ? "Copied" : status === "error" ? "Copy failed" : label;
 
   return (

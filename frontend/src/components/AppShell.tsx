@@ -135,11 +135,7 @@ export function AppShell({ userEmail, children }: AppShellProps) {
         <span>Dashboard</span>
       </NavLink>
 
-      <NavLink
-        to="/app/links"
-        className="rail-nav-link"
-        onClick={() => setMobileOpen(false)}
-      >
+      <NavLink to="/app/links" className="rail-nav-link" onClick={() => setMobileOpen(false)}>
         <Link2 size={16} aria-hidden="true" />
         <span>Links</span>
       </NavLink>
@@ -153,11 +149,7 @@ export function AppShell({ userEmail, children }: AppShellProps) {
         <span>Docs &amp; Diagrams</span>
       </NavLink>
 
-      <NavLink
-        to="/app/settings"
-        className="rail-nav-link"
-        onClick={() => setMobileOpen(false)}
-      >
+      <NavLink to="/app/settings" className="rail-nav-link" onClick={() => setMobileOpen(false)}>
         <Settings size={16} aria-hidden="true" />
         <span>Settings</span>
       </NavLink>
@@ -336,7 +328,9 @@ export function AppShell({ userEmail, children }: AppShellProps) {
           ) : (
             <span className="pulse-item">
               <span className="pulse-state">
-                <span className={`pulse-dot ${statusDotClass(liveHealth?.checks.database.status)}`} />
+                <span
+                  className={`pulse-dot ${statusDotClass(liveHealth?.checks.database.status)}`}
+                />
                 DB {liveHealth?.checks.database.status ?? "—"}
               </span>
               <span className="pulse-state">

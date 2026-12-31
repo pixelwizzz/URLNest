@@ -132,9 +132,7 @@ export function TimeseriesChart({
       setActiveIndex((prev) => (prev === null ? 0 : Math.min(points.length - 1, prev + 1)));
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      setActiveIndex((prev) =>
-        prev === null ? points.length - 1 : Math.max(0, prev - 1),
-      );
+      setActiveIndex((prev) => (prev === null ? points.length - 1 : Math.max(0, prev - 1)));
     } else if (event.key === "Home") {
       event.preventDefault();
       setActiveIndex(0);
@@ -297,7 +295,8 @@ export function TimeseriesChart({
             )}
 
             {coords.map((c, index) => {
-              const showLabel = index === 0 || index === coords.length - 1 || index % tickStep === 0;
+              const showLabel =
+                index === 0 || index === coords.length - 1 || index % tickStep === 0;
               return showLabel ? (
                 <text
                   key={c.point.date}

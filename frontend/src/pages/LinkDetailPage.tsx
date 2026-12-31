@@ -21,6 +21,7 @@ import {
 } from "../hooks/use-urlnest-data.js";
 import { ApiClientError } from "../services/api-client.js";
 
+/** Supported date range windows for link click charts. */
 type DaysRange = 7 | 30 | 90;
 
 /** Converts an ISO UTC timestamp into a `datetime-local` input value. */

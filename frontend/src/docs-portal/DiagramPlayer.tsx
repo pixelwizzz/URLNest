@@ -13,6 +13,7 @@ import { SchematicSvg } from "./diagrams/Schematics.js";
 
 gsap.registerPlugin(useGSAP);
 
+/** Props accepted by DiagramPlayer. */
 interface DiagramPlayerProps {
   readonly spec: DiagramSpec;
 }
@@ -215,7 +216,9 @@ export function DiagramPlayer({ spec }: DiagramPlayerProps) {
             />
           </div>
 
-          <p className="diagram-mobile-hint">Swipe horizontally to inspect nodes or tap any block.</p>
+          <p className="diagram-mobile-hint">
+            Swipe horizontally to inspect nodes or tap any block.
+          </p>
 
           <div className="diagram-controls" onKeyDown={handleToolbarKeyDown}>
             <div className="toolbar-group">

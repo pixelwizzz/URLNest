@@ -2,11 +2,11 @@
 
 **A self-hosted URL management platform with asynchronous analytics.**
 
-> Release `v1.0.0` · Licensed under the [MIT License](./LICENSE)
+> Release `v1.1.0` · Licensed under the [MIT License](./LICENSE)
 
 ## Interface & Architecture
 
-| Live Routing Ledger (`/` — Paper Light)                      | Interactive GSAP Architecture Docs (`/docs` — Obsidian Dark)       |
+| Operations Ledger (`/` — Light Theme)                        | Interactive GSAP Architecture Docs (`/docs` — Dark Theme)          |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ |
 | ![URLNest Live Dashboard](./docs/assets/dashboard-light.png) | ![URLNest GSAP Diagram Docs](./docs/assets/docs-diagrams-dark.png) |
 
@@ -45,7 +45,7 @@ Client ──▶ Fastify API (server.js)
 - **Workspace Packages**:
   - `@urlnest/shared`: Zod validation contracts, API error types, and Base62 encoding/decoding utilities.
   - `@urlnest/backend`: Fastify v5 HTTP server, Drizzle ORM schema/migrations, Redis cache-aside client, stream publisher/consumer, and a Node process supervisor running under `tini` that isolates the API (`server.js`) and analytics worker (`worker.js`).
-  - `@urlnest/frontend`: React 19 single-page application bundled with Vite, featuring Paper Light and Obsidian Dark themes.
+  - `@urlnest/frontend`: React 19 single-page application bundled with Vite, featuring Mineral Pine Light and True Graphite Dark themes.
 
 ## Reliability & Privacy Design
 

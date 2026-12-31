@@ -260,7 +260,11 @@ export function OverviewPage({ onOpenCreate }: OverviewPageProps) {
             <div className="quick-created-copy">
               <span>
                 Created{" "}
-                <Link to={`/app/links/${quickCreated.id}`} className="mono" style={{ fontWeight: 700 }}>
+                <Link
+                  to={`/app/links/${quickCreated.id}`}
+                  className="mono"
+                  style={{ fontWeight: 700 }}
+                >
                   /{quickCreated.shortCode}
                 </Link>{" "}
                 → <span className="mono">{quickCreated.shortUrl}</span>
@@ -303,7 +307,11 @@ export function OverviewPage({ onOpenCreate }: OverviewPageProps) {
           ) : topUrls.isError ? (
             <div className="alert-banner is-error" role="alert">
               <span>Could not load top links.</span>
-              <button type="button" className="btn-secondary" onClick={() => void topUrls.refetch()}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void topUrls.refetch()}
+              >
                 Retry
               </button>
             </div>
@@ -374,7 +382,11 @@ export function OverviewPage({ onOpenCreate }: OverviewPageProps) {
                   </span>
                 </span>
                 {leadLink.status === "active" && (
-                  <div className="segmented" role="group" aria-label="Simulate route trace cache path">
+                  <div
+                    className="segmented"
+                    role="group"
+                    aria-label="Simulate route trace cache path"
+                  >
                     <button
                       type="button"
                       aria-pressed={traceMode === "cache-hit"}

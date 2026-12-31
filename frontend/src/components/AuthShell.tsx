@@ -10,6 +10,7 @@ import { BrandMark } from "./BrandMark.js";
 import { RouteTrace } from "./RouteTrace.js";
 import { useTheme } from "../hooks/use-theme.js";
 
+/** Props accepted by AuthShell. */
 interface AuthShellProps {
   readonly showcaseLabel: string;
   readonly headline: string;
@@ -49,7 +50,7 @@ export function AuthShell({
             gap: 12,
           }}
         >
-          <Link to="/" className="rail-brand" style={{ padding: 0 }}>
+          <Link to="/" className="rail-brand" style={{ padding: 0, borderBottom: 0 }}>
             <BrandMark size={24} />
             <span className="brand-name">URLNest</span>
           </Link>

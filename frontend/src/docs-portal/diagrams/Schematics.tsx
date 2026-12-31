@@ -7,6 +7,7 @@
 import type { KeyboardEvent } from "react";
 import type { DiagramSpec, DiagramStep } from "../docs-data.js";
 
+/** Props accepted by SchematicSvg. */
 interface SchematicSvgProps {
   readonly specId: DiagramSpec["id"];
   readonly activeStep: DiagramStep;
@@ -104,11 +105,7 @@ function DiagramMarkers({ prefix }: { readonly prefix: string }) {
 }
 
 /** Builds interactive accessibility props for a schematic node. */
-function nodeInteractiveProps(
-  nodeId: string,
-  label: string,
-  onSelectNode?: (id: string) => void,
-) {
+function nodeInteractiveProps(nodeId: string, label: string, onSelectNode?: (id: string) => void) {
   return {
     "data-node-id": nodeId,
     className: "diagram-node-interactive",
@@ -546,10 +543,22 @@ export function SchematicSvg({ specId, activeStep, onSelectNode }: SchematicSvgP
           <text x="618" y="91" fontSize="13" fontWeight="700" fill="var(--dd-ink)">
             Idempotent TX
           </text>
-          <text x="618" y="107" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--dd-muted)">
+          <text
+            x="618"
+            y="107"
+            fontSize="10.5"
+            fontFamily="var(--font-mono)"
+            fill="var(--dd-muted)"
+          >
             ON CONFLICT
           </text>
-          <text x="618" y="121" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--dd-muted)">
+          <text
+            x="618"
+            y="121"
+            fontSize="10.5"
+            fontFamily="var(--font-mono)"
+            fill="var(--dd-muted)"
+          >
             DO NOTHING
           </text>
         </g>
@@ -571,7 +580,13 @@ export function SchematicSvg({ specId, activeStep, onSelectNode }: SchematicSvgP
           <text x="618" y="207" fontSize="13" fontWeight="700" fill="var(--dd-ink)">
             clicks:dlq
           </text>
-          <text x="618" y="223" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--dd-muted)">
+          <text
+            x="618"
+            y="223"
+            fontSize="10.5"
+            fontFamily="var(--font-mono)"
+            fill="var(--dd-muted)"
+          >
             Bad schema only
           </text>
         </g>
@@ -721,7 +736,13 @@ export function SchematicSvg({ specId, activeStep, onSelectNode }: SchematicSvgP
           <text x="236" y="138" fontSize="13" fontWeight="700" fill="var(--dd-ink)">
             Supervisor
           </text>
-          <text x="236" y="156" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--dd-muted)">
+          <text
+            x="236"
+            y="156"
+            fontSize="10.5"
+            fontFamily="var(--font-mono)"
+            fill="var(--dd-muted)"
+          >
             SIGTERM 20s
           </text>
         </g>
@@ -809,7 +830,13 @@ export function SchematicSvg({ specId, activeStep, onSelectNode }: SchematicSvgP
           <text x="602" y="197" fontSize="13" fontWeight="700" fill="var(--dd-ink)">
             redis:8-alpine
           </text>
-          <text x="602" y="215" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--dd-muted)">
+          <text
+            x="602"
+            y="215"
+            fontSize="10.5"
+            fontFamily="var(--font-mono)"
+            fill="var(--dd-muted)"
+          >
             AOF + volatile-lru
           </text>
         </g>
